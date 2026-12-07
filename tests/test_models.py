@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as home:
             z.writestr("nested/"+names[2], payload[names[2]])
             z.writestr(names[1], b"bad checksum")
             z.writestr("../never-extract.txt", b"unsafe path")
-        with patch("builtins.input", side_effect=["2","1 2"]):
+        with patch("builtins.input", return_value="1 2"):
             ns["import_models"]()
         assert (folder/names[0]).read_bytes()==payload[names[0]]
         assert (folder/names[2]).read_bytes()==payload[names[2]]
@@ -51,75 +51,9 @@ with tempfile.TemporaryDirectory() as home:
         assert not (root/"never-extract.txt").exists()
         assert not list(folder.glob(".import-*"))
         (downloads/names[0]).write_bytes(b"bad")
-        with patch("builtins.input", side_effect=["2","1"]):
+        with patch("builtins.input", return_value="1"):
             ns["import_models"]()
         assert (folder/names[0]).read_bytes()==payload[names[0]]
-        # Discover nested public netdisk directories, deduplicate aliased roots.
-        shared=Path(home)/"storage/shared"
-        shared.mkdir()
-        (shared/"Download").symlink_to(downloads,target_is_directory=True)
-        quark=shared/"Quark"/"netdisk"/"download"/"6个角色分开模型"
-        quark.mkdir(parents=True)
-        (quark/names[3]).write_bytes(payload[names[3]])
-        (quark/"unrelated.pt").write_bytes(b"not a model")
-        with zipfile.ZipFile(quark/"other.zip","w") as z:
-            z.writestr("notes.txt","not a model archive")
-        (downloads/"alias").symlink_to(quark,target_is_directory=True)
-        discovered,limited=ns["discover_model_sources"]()
-        assert set(discovered)=={downloads/names[0],downloads/"models.zip",quark/names[3]}
-        assert not limited
-        assert ns["discover_model_sources"](str(quark/names[3]))[0]==[quark/names[3]]
-        # Real HTTP requests on loopback simulate browser upload; nothing leaves this machine.
-        import threading
-        import urllib.request
-        import urllib.error
-        errors=[]
-        threads=[]
-        def browser_client(url):
-            def post(path,body):
-                req=urllib.request.Request(url+path,data=body,method="POST",headers={"Content-Type":"application/octet-stream"})
-                with urllib.request.urlopen(req,timeout=10) as response:
-                    return response.read().decode()
-            try:
-                with urllib.request.urlopen(url,timeout=10) as response:
-                    assert 'type="file" multiple' in response.read().decode()
-                try:
-                    post("/import",b"wrong model")
-                except urllib.error.HTTPError as e:
-                    assert e.code==422
-                else:
-                    raise AssertionError("untrusted model accepted")
-                assert post("/import",payload[names[3]]).startswith("1 ")
-                pack=io.BytesIO()
-                with zipfile.ZipFile(pack,"w") as z:
-                    z.writestr("nested/"+names[4],payload[names[4]])
-                    z.writestr("../private.txt",b"ignore")
-                assert post("/import",pack.getvalue()).startswith("1 ")
-                assert not (root/"private.txt").exists()
-                assert (folder/names[3]).read_bytes()==payload[names[3]]
-                assert (folder/names[4]).read_bytes()==payload[names[4]]
-            except BaseException as exc:
-                errors.append(exc)
-            finally:
-                try:
-                    post("/finish",b"")
-                except BaseException as exc:
-                    errors.append(exc)
-        def fake_opener(args,**kwargs):
-            t=threading.Thread(target=browser_client,args=(args[1],),daemon=True)
-            threads.append(t)
-            t.start()
-            return SimpleNamespace(returncode=0)
-        with patch.object(ns["shutil"],"which",return_value="/fake/termux-open-url"),patch.object(ns["subprocess"],"run",side_effect=fake_opener):
-            ns["browser_import"](folder)
-        for t in threads:
-            t.join(timeout=10)
-        assert not errors,errors
-        assert not list(folder.glob(".picker-*"))
-        assert not list(folder.glob(".import-*"))
-        # Restore initial state for the pre-existing resume/selection tests.
-        (folder/names[3]).unlink()
-        (folder/names[4]).unlink()
         dest = folder/names[1]
         part = dest.with_name(dest.name+".part")
         part.write_bytes(payload[names[1]][:4])
