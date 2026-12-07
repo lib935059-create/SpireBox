@@ -488,6 +488,49 @@ def import_model_source(p,folder,picked=False):
                 processed.add(name)
     return accepted
 
+def public_folder(relative):
+    # Only browse public shared storage. Do not expose HOME or Android private app data.
+    if not isinstance(relative,str) or len(relative)>4096 or '\\' in relative:
+        raise ValueError('无效目录')
+    parts=relative.split('/') if relative else []
+    if any(not x or x in ('.','..') or x.startswith('.') or '\x00' in x for x in parts):
+        raise ValueError('无效目录')
+    if len(parts)>=2 and parts[0].casefold()=='android' and parts[1].casefold() in ('data','obb'):
+        raise ValueError('Android 应用私有目录不开放')
+    root=(HOME/'storage/shared').resolve(strict=True)
+    folder=root
+    for part in parts:
+        folder=folder/part
+        if folder.is_symlink():
+            raise ValueError('不允许符号链接目录')
+    if not folder.is_dir() or not os.access(folder,os.R_OK|os.X_OK):
+        raise ValueError('无法访问此目录，请检查存储权限')
+    return folder
+
+def public_folder_list(relative):
+    folder=public_folder(relative)
+    children=[]
+    truncated=False
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if entry.name.startswith('.') or entry.is_symlink():
+                continue
+            if relative.casefold()=='android' and entry.name.casefold() in ('data','obb'):
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                if len(children)>=500:
+                    truncated=True
+                    break
+                children.append(entry.name)
+    return {'path':relative,'folders':sorted(children,key=str.casefold),'truncated':truncated}
+
+def folder_model_sources(relative):
+    if not relative or relative.casefold()=='android':
+        raise ValueError('请先进入具体下载目录，不能导入整个内部存储')
+    folder=public_folder(relative)
+    files,truncated=discover_model_sources(str(folder))
+    return files,truncated
+
 PICKER_HTML = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SpireBox 本地模型导入</title>
@@ -497,18 +540,77 @@ main{max-width:560px;margin:auto}h1{font-size:25px;color:#65dde0}
 button,input{font:inherit;max-width:100%;box-sizing:border-box}
 button{padding:13px 18px;border:0;border-radius:10px;background:#76d9cb;color:#102421;margin:8px 0;width:100%;font-weight:700}
 button:disabled{opacity:.5}input{width:100%;padding:14px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1a2530;padding:12px;border-radius:10px}
-small{color:#adbbc7}progress{width:100%}
+small{color:#adbbc7}progress{width:100%}h2{font-size:18px}.tabs{display:flex;gap:8px}.tabs button[aria-pressed=false]{background:#273640;color:#d1e3e6}#folders{max-height:34vh;overflow:auto}#folders button,#up{background:#24343e;color:#e3eef0;text-align:left;overflow-wrap:anywhere}#path{overflow-wrap:anywhere;color:#76d9cb}#folderpanel[hidden],#filepanel[hidden],#found[hidden]{display:none}body{padding:16px}main{padding-bottom:24px}
 </style><main><h1>⚔ SpireBox 本地模型导入</h1>
 <p>从手机文件管理器选择原始 PT 模型或 ZIP 整合包，可多选。无需解压。</p>
 <p><small>文件仅传输到本机 Termux，不上传互联网。每个模型通过 SHA-256 校验后才安装。</small></p>
+<h2>导入方式</h2>
+<div class="tabs"><button id="filemode" aria-pressed="true">选择文件</button><button id="foldermode" aria-pressed="false">选择文件夹</button></div>
+<section id="filepanel">
 <input id="files" type="file" multiple>
-<button id="send">开始导入所选文件</button>
+<button id="send">开始导入所选文件</button></section>
+<section id="folderpanel" hidden>
+<p><small>直接浏览手机公共存储，进入模型文件夹后可一次导入其中全部匹配的模型（包含子目录）。首次使用需在 Termux 执行 termux-setup-storage 并授权。</small></p>
+<div id="path">内部存储</div>
+<button id="up">返回上一级</button>
+<div id="folders"></div>
+<button id="preview">检查当前文件夹</button>
+<pre id="found" hidden></pre>
+<button id="folderimport" disabled>导入当前文件夹</button>
+</section>
 <progress id="progress" max="100" value="0"></progress>
 <pre id="log">请选择文件。</pre>
 <button id="finish">完成 / 返回工具箱</button>
 <script>
 const files=document.getElementById('files'), send=document.getElementById('send'), finish=document.getElementById('finish'), log=document.getElementById('log'), bar=document.getElementById('progress');
 const base=location.pathname;
+const byId=id=>document.getElementById(id);
+const filemode=byId('filemode'), foldermode=byId('foldermode'), filepanel=byId('filepanel'), folderpanel=byId('folderpanel'), up=byId('up'), folders=byId('folders'), preview=byId('preview'), found=byId('found'), folderimport=byId('folderimport');
+let current='', verifiedPath=null, working=false;
+function setBusy(v){
+ working=v;
+ for(const control of [filemode,foldermode,send,finish,files,up,preview,folderimport,...folders.querySelectorAll('button')])control.disabled=v;
+ if(!v){up.disabled=!current;preview.disabled=!current;folderimport.disabled=verifiedPath!==current||!current;}
+}
+async function request(action,path,post=false){
+ const url=base+'/'+action+(post?'':'?path='+encodeURIComponent(path));
+ const response=await fetch(url,post?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})}:{cache:'no-store'});
+ const result=await response.json();
+ if(!response.ok)throw new Error(result.error||'操作失败');
+ return result;
+}
+function invalidate(){verifiedPath=null;found.hidden=true;folderimport.disabled=true;}
+async function browse(path){
+ if(working)return;
+ invalidate();setBusy(true);
+ try{
+  const data=await request('folders',path);
+  current=data.path;byId('path').textContent='内部存储 / '+current;
+  folders.replaceChildren();
+  for(const name of data.folders){
+   const button=document.createElement('button');button.textContent='📁 '+name;
+   button.onclick=()=>browse(current?current+'/'+name:name);folders.appendChild(button);
+  }
+  if(!data.folders.length)folders.textContent='此目录没有可显示的子文件夹。';
+  log.textContent=data.truncated?'文件夹列表过多，请尝试自动搜索或手动路径。':'进入目标文件夹，然后点击检查。';
+ }catch(e){log.textContent=e.message+'。请返回 Termux 授权存储，或改用选择文件。';folders.replaceChildren();}
+ finally{setBusy(false);}
+}
+filemode.onclick=()=>{folderpanel.hidden=true;filepanel.hidden=false;filemode.setAttribute('aria-pressed','true');foldermode.setAttribute('aria-pressed','false');};
+foldermode.onclick=()=>{filepanel.hidden=true;folderpanel.hidden=false;filemode.setAttribute('aria-pressed','false');foldermode.setAttribute('aria-pressed','true');browse('');};
+up.onclick=()=>browse(current.split('/').slice(0,-1).join('/'));
+preview.onclick=async()=>{invalidate();setBusy(true);try{
+ const data=await request('folder-preview',current);
+ found.hidden=false;found.textContent=data.files.length?data.files.join('\\n'):'没有匹配的模型文件。';
+ if(data.truncated)found.textContent+='\\n搜索达到上限，请选择更具体的子目录。';
+ if(data.files.length&&!data.truncated)verifiedPath=current;
+ log.textContent='找到 '+data.files.length+' 个候选文件。确认后导入。';
+}catch(e){log.textContent=e.message;}finally{setBusy(false);}};
+folderimport.onclick=async()=>{if(verifiedPath!==current||!current)return;setBusy(true);log.textContent='正在检查和导入文件夹，请勿关闭 Termux…';bar.removeAttribute('value');
+ try{const result=await request('folder-import',current,true);log.textContent=result.message;bar.value=100;}
+ catch(e){log.textContent=e.message;bar.value=0;}
+ finally{invalidate();setBusy(false);}};
+
 function postFile(file){return new Promise((resolve,reject)=>{
  const xhr=new XMLHttpRequest();xhr.open('POST',base+'/import');
  xhr.setRequestHeader('Content-Type','application/octet-stream');
@@ -518,11 +620,11 @@ function postFile(file){return new Promise((resolve,reject)=>{
  xhr.send(file);
 });}
 send.onclick=async()=>{if(!files.files.length){log.textContent='请先选择文件。';return;}
- send.disabled=finish.disabled=files.disabled=true;log.textContent='';
+ setBusy(true);log.textContent='';
  for(const file of Array.from(files.files)){bar.value=0;log.textContent+='正在导入 '+file.name+'…\\n';
   try{const result=await postFile(file);log.textContent+=result+'\\n';}
   catch(e){log.textContent+='未完成：'+e.message+'\\n';}}
- send.disabled=finish.disabled=files.disabled=false;
+ setBusy(false);
 };
 finish.onclick=async()=>{finish.disabled=send.disabled=true;try{
  const response=await fetch(base+'/finish',{method:'POST',body:''});
@@ -533,6 +635,7 @@ finish.onclick=async()=>{finish.disabled=send.disabled=true;try{
 
 def browser_import(folder):
     from http.server import HTTPServer,BaseHTTPRequestHandler
+    from urllib.parse import urlsplit,parse_qs
     import secrets
     token='/'+secrets.token_urlsafe(24)
     finished=False
@@ -558,19 +661,70 @@ def browser_import(folder):
         def allowed(self):
             host='127.0.0.1:'+str(self.server.server_port)
             return self.headers.get('Host')==host and self.headers.get('Origin') in (None,'http://'+host)
+        def json_reply(self,status,data):
+            self.reply(status,json.dumps(data,ensure_ascii=False),'application/json; charset=utf-8')
         def do_GET(self):
-            if not self.allowed() or self.path!=token:
+            nonlocal deadline
+            if not self.allowed():
                 self.reply(404,'Not found')
                 return
-            self.reply(200,PICKER_HTML,'text/html; charset=utf-8')
+            url=urlsplit(self.path)
+            if url.path==token:
+                self.reply(200,PICKER_HTML,'text/html; charset=utf-8')
+                return
+            if url.path not in (token+'/folders',token+'/folder-preview'):
+                self.reply(404,'Not found')
+                return
+            relative=parse_qs(url.query,keep_blank_values=True).get('path',[''])[0]
+            try:
+                if url.path==token+'/folders':
+                    data=public_folder_list(relative)
+                else:
+                    paths,truncated=folder_model_sources(relative)
+                    root=public_folder(relative)
+                    data={'files':[str(p.relative_to(root)) for p in paths],'truncated':truncated}
+                self.json_reply(200,data)
+            except (OSError,ValueError,RuntimeError):
+                self.json_reply(400,{'error':'无法读取此目录，请检查共享存储权限或选择具体下载文件夹'})
+            finally:
+                deadline=time.monotonic()+600
         def do_POST(self):
             nonlocal finished,accepted,deadline
-            if not self.allowed() or self.path not in (token+'/import',token+'/finish'):
+            if not self.allowed() or self.path not in (token+'/import',token+'/finish',token+'/folder-import'):
                 self.reply(403,'拒绝非本地或无效会话请求')
                 return
             if self.path==token+'/finish':
                 finished=True
                 self.reply(200,'完成')
+                return
+            if self.path==token+'/folder-import':
+                try:
+                    length=self.headers.get('Content-Length','')
+                    if self.headers.get('Transfer-Encoding') or not re.fullmatch(r'[0-9]{1,5}',length) or not 0<int(length)<=16384:
+                        raise ValueError('无效请求')
+                    request=json.loads(self.rfile.read(int(length)))
+                    if not isinstance(request,dict):
+                        raise ValueError('无效请求')
+                    require_idle()
+                    paths,truncated=folder_model_sources(request.get('path'))
+                    if truncated:
+                        raise ValueError('搜索范围过大，请进入更具体的文件夹')
+                    count=0
+                    failed=0
+                    for p in paths:
+                        try:
+                            n=import_model_source(p,folder)
+                            count+=n
+                            failed+=int(not n)
+                        except (OSError,ValueError,zipfile.BadZipFile,RuntimeError) as exc:
+                            failed+=1
+                            print('跳过',p.name,exc)
+                    accepted+=count
+                    self.json_reply(200,{'message':f'导入结束：{count} 个模型条目已验证或已安装，{failed} 个文件未导入。'})
+                except (OSError,ValueError,RuntimeError) as exc:
+                    self.json_reply(400,{'error':'文件夹导入失败：请检查目录、权限、剩余空间或 AI 状态。'})
+                finally:
+                    deadline=time.monotonic()+600
                 return
             length=self.headers.get('Content-Length','')
             if self.headers.get('Transfer-Encoding') or not re.fullmatch(r'[0-9]{1,10}',length) or not 0<int(length)<=2*1024**3:
@@ -631,7 +785,7 @@ def import_models():
     print('网盘链接及说明：https://github.com/lib935059-create/SpireBox#离线模型下载专区')
     print('自动搜索 Download、夸克、百度网盘等公共下载目录及子目录。')
     print('原始 .pt 或 ZIP 无需解压；仅导入 SHA-256 匹配的模型，不执行包内代码。')
-    print('1. 打开手机文件选择器（推荐，可多选）')
+    print('1. 打开本地导入页面（选文件 / 文件夹）')
     print('2. 自动搜索常见下载目录')
     print('3. 手动输入本地路径')
     print('0. 返回')
@@ -892,7 +1046,7 @@ import json
 import re
 import tempfile
 
-BOX_VERSION = '1.3.2-beta'
+BOX_VERSION = '1.3.3-beta'
 BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
 CATALOG_URL = BOX_URL + 'compatibility.json'
 BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
@@ -1556,7 +1710,7 @@ if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
 fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.2 公测版' '══════════════════════════════════'
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.3 公测版' '══════════════════════════════════'
   printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
   printf '\033[1;32m%s\033[0m\n' '【 基础安装 】'
   printf '%s\n' ' 1. 一键安装基础运行环境（首次必选）' ' 2. 在线安装全部六角色（完整安装）' ' 3. 在线安装自选角色（按需安装）' ' 4. 网盘离线模型包导入（网速慢时选）' ''
