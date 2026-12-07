@@ -497,11 +497,16 @@ main{max-width:560px;margin:auto}h1{font-size:25px;color:#65dde0}
 button,input{font:inherit;max-width:100%;box-sizing:border-box}
 button{padding:13px 18px;border:0;border-radius:10px;background:#76d9cb;color:#102421;margin:8px 0;width:100%;font-weight:700}
 button:disabled{opacity:.5}input{width:100%;padding:14px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1a2530;padding:12px;border-radius:10px}
-small{color:#adbbc7}progress{width:100%}
+small{color:#adbbc7}progress{width:100%}label{display:block;margin-top:12px;font-weight:600}.picker-note{font-size:14px;color:#adbbc7;margin:4px 0 12px}#selected{font-size:14px;color:#76d9cb;overflow-wrap:anywhere}
 </style><main><h1>⚔ SpireBox 本地模型导入</h1>
 <p>从手机文件管理器选择原始 PT 模型或 ZIP 整合包，可多选。无需解压。</p>
 <p><small>文件仅传输到本机 Termux，不上传互联网。每个模型通过 SHA-256 校验后才安装。</small></p>
+<label for="files">选择手机文件（可多选）</label>
 <input id="files" type="file" multiple>
+<label for="directory">选择整个文件夹</label>
+<input id="directory" type="file" webkitdirectory multiple>
+<p id="dirnote" class="picker-note">选择模型所在文件夹，确认「使用此文件夹」后，自动筛选其中的 PT / ZIP 文件（含子目录）。若无法选中文件夹，请将本页地址复制到新版 Chrome 浏览器打开，或返回工具箱使用自动搜索。</p>
+<p id="selected" aria-live="polite">尚未选择模型。</p>
 <button id="send">开始导入所选文件</button>
 <progress id="progress" max="100" value="0"></progress>
 <pre id="log">请选择文件。</pre>
@@ -509,6 +514,28 @@ small{color:#adbbc7}progress{width:100%}
 <script>
 const files=document.getElementById('files'), send=document.getElementById('send'), finish=document.getElementById('finish'), log=document.getElementById('log'), bar=document.getElementById('progress');
 const base=location.pathname;
+const directory=document.getElementById('directory'), selected=document.getElementById('selected'), dirnote=document.getElementById('dirnote');
+let pending=[];
+function selectModels(input,other,isFolder){
+ other.value='';
+ pending=Array.from(input.files||[]).filter(file=>/\.(pt|zip)$/i.test(file.name));
+ const total=(input.files||[]).length;
+ const validTree=Array.from(input.files||[]).some(file=>file.webkitRelativePath&&file.webkitRelativePath.includes('/'));
+ if(isFolder&&total&&!validTree){
+  pending=[];
+  selected.textContent='当前浏览器未返回完整文件夹，请换新版 Chrome 或使用文件多选 / 工具箱自动搜索。';
+ }else{
+  selected.textContent=pending.length?'已选择 '+pending.length+' 个候选文件'+(isFolder?'（文件夹及子目录）':'')+'，忽略 '+(total-pending.length)+' 个其他文件。':(total?'没有 PT 或 ZIP 文件，请重新选择。':'尚未选择模型。');
+ }
+ send.disabled=!pending.length;
+}
+files.onchange=()=>selectModels(files,directory,false);
+directory.onchange=()=>selectModels(directory,files,true);
+if(!('webkitdirectory' in directory)){
+ directory.disabled=true;
+ dirnote.textContent='当前浏览器不支持系统文件夹选择，请将本页地址复制到新版 Chrome，或使用文件多选 / 工具箱自动搜索。';
+}
+send.disabled=true;
 function postFile(file){return new Promise((resolve,reject)=>{
  const xhr=new XMLHttpRequest();xhr.open('POST',base+'/import');
  xhr.setRequestHeader('Content-Type','application/octet-stream');
@@ -517,12 +544,13 @@ function postFile(file){return new Promise((resolve,reject)=>{
  xhr.onerror=()=>reject(new Error('本地连接中断，请返回 Termux 检查。'));
  xhr.send(file);
 });}
-send.onclick=async()=>{if(!files.files.length){log.textContent='请先选择文件。';return;}
- send.disabled=finish.disabled=files.disabled=true;log.textContent='';
- for(const file of Array.from(files.files)){bar.value=0;log.textContent+='正在导入 '+file.name+'…\\n';
+send.onclick=async()=>{if(!pending.length){log.textContent='请先选择模型文件或文件夹。';return;}
+ const queue=pending.slice();
+ send.disabled=finish.disabled=files.disabled=directory.disabled=true;log.textContent='';
+ for(const file of queue){bar.value=0;log.textContent+='正在导入 '+file.name+'…\\n';
   try{const result=await postFile(file);log.textContent+=result+'\\n';}
   catch(e){log.textContent+='未完成：'+e.message+'\\n';}}
- send.disabled=finish.disabled=files.disabled=false;
+ finish.disabled=files.disabled=false;directory.disabled=!('webkitdirectory' in directory);send.disabled=!pending.length;
 };
 finish.onclick=async()=>{finish.disabled=send.disabled=true;try{
  const response=await fetch(base+'/finish',{method:'POST',body:''});
@@ -631,7 +659,7 @@ def import_models():
     print('网盘链接及说明：https://github.com/lib935059-create/SpireBox#离线模型下载专区')
     print('自动搜索 Download、夸克、百度网盘等公共下载目录及子目录。')
     print('原始 .pt 或 ZIP 无需解压；仅导入 SHA-256 匹配的模型，不执行包内代码。')
-    print('1. 打开手机文件选择器（推荐，可多选）')
+    print('1. 打开手机文件选择器（文件 / 文件夹）')
     print('2. 自动搜索常见下载目录')
     print('3. 手动输入本地路径')
     print('0. 返回')
@@ -892,7 +920,7 @@ import json
 import re
 import tempfile
 
-BOX_VERSION = '1.3.2-beta'
+BOX_VERSION = '1.3.4-beta'
 BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
 CATALOG_URL = BOX_URL + 'compatibility.json'
 BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
@@ -1556,7 +1584,7 @@ if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
 fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.2 公测版' '══════════════════════════════════'
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.4 公测版' '══════════════════════════════════'
   printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
   printf '\033[1;32m%s\033[0m\n' '【 基础安装 】'
   printf '%s\n' ' 1. 一键安装基础运行环境（首次必选）' ' 2. 在线安装全部六角色（完整安装）' ' 3. 在线安装自选角色（按需安装）' ' 4. 网盘离线模型包导入（网速慢时选）' ''
