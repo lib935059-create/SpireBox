@@ -142,3 +142,46 @@ curl -fL https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-
 - 选择 **15** 可以回退已有的工具箱或成套推理环境备份。游戏内 MOD 仍需手动导入或切回旧版。备份位于 `~/.spire-toolbox/update-backups/`，会占用额外存储空间。
 
 v1.2 更新功能尚未进行 Android 真机验收；首次升级请备份重要数据，不要同时运行其他 SpireBox 管理会话。当前没有自动修改游戏 APK 或自动导入 MOD 的功能。上游新版本未登记前不会自动覆盖现有环境。
+
+## 酒馆玩家也不用担心！🎣
+
+如果你已经在 Termux 中使用「钓鱼佬的工具箱」管理 SillyTavern（酒馆），不用卸载 Termux，也不用删除酒馆、聊天记录、角色卡或重新安装环境。
+
+我们额外提供了一个可选的 **双工具箱切换器**，让两个工具箱保持独立，打开新的 Termux 会话时先显示一个总菜单：
+
+```text
+══════════════════════════════════
+      ✦  个人工具箱 · v1.0
+══════════════════════════════════
+1. 🎣 钓鱼佬的工具箱（酒馆）
+2. ⚔  SpireBox（AI 爬塔）
+3. 启动 AI 后台自动待机
+0. 返回 Termux 命令行
+══════════════════════════════════
+```
+
+### 安装双工具箱切换器（可选）
+
+适用于已经安装 `~/angler_toolbox.sh` 和 `spire-box` 的 Termux Bash 用户。普通 SpireBox 用户无需安装此扩展。
+
+先退出当前工具箱，回到 Termux 命令行，执行：
+
+```bash
+curl -fL https://raw.githubusercontent.com/lib935059-create/SpireBox/main/extras/install_toolbox_switch.py -o "$HOME/install_toolbox_switch.py" && python "$HOME/install_toolbox_switch.py"
+```
+
+也可先 [查看切换器源码](extras/install_toolbox_switch.py)，审阅后再安装。
+
+安装器会备份涉及的启动配置，移除两个工具箱原有的独立 Bash 自启标记，设置总菜单自启，避免打开终端时连续弹出多个菜单。不修改两个工具箱的主程序，不停止已有服务，也不会删除酒馆或 AI 模型数据。
+
+安装后输入 `toolbox-switch` 即可立即体验；下次新建 Termux Bash 会话时自动显示总菜单（不是手机开机自启）。输入 1 管理酒馆，输入 2 管理 SpireBox，输入 3 直接启动 AI 待机。退出子菜单可返回总菜单。
+
+如需关闭总菜单自启：
+
+```bash
+python "$HOME/install_toolbox_switch.py" --disable
+```
+
+关闭后仍可手动输入 `toolbox-switch`，两个工具箱原有的独立自启保持关闭；需要时可在各自工具箱重新设置。配置备份位于 `~/.personal-toolbox/backups/`。建议不要同时开启总菜单自启和子工具箱自己的菜单自启。
+
+本扩展是可选的社区辅助工具，不属于钓鱼佬工具箱官方功能。其他酒馆管理脚本的路径和启动方式可能不同，暂不保证兼容。
