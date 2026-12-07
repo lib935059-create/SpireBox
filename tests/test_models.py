@@ -87,4 +87,66 @@ with tempfile.TemporaryDirectory() as home:
                 ns["download"](True)
         assert (folder/names[4]).is_file()
         assert not (folder/names[5]).exists()
-print("Selective installation, offline import, checksum and resume checks passed.")
+        # Destructive operations only run inside a temporary test HOME.
+        unknown=folder/"unrelated.pt"
+        unknown.write_bytes(b"keep")
+        (folder/names[5]).symlink_to(unknown)
+        with patch("builtins.input",side_effect=["1","1","y","NO"]):
+            ns["cleanup_menu"]()
+        assert (folder/names[0]).is_file()
+        with patch("builtins.input",side_effect=["1","1","y","DELETE"]):
+            ns["cleanup_menu"]()
+        assert not (folder/names[0]).exists() and (folder/names[1]).exists()
+        partial=folder/(names[0]+".part")
+        partial.write_bytes(b"partial")
+        with patch("builtins.input",side_effect=["3","y","DELETE"]):
+            ns["cleanup_menu"]()
+        assert not partial.exists()
+        backup=Path(home)/"spire-old-20261207-203433/spire-advisor/models"
+        backup.mkdir(parents=True)
+        (backup/names[0]).write_bytes(b"old")
+        (backup/"unrelated.pt").write_bytes(b"keep")
+        external=Path(home)/"spire-models-backup-123"
+        external.symlink_to(downloads,target_is_directory=True)
+        with patch("builtins.input",side_effect=["4","y","DELETE"]):
+            ns["cleanup_menu"]()
+        assert not (backup/names[0]).exists() and (backup/"unrelated.pt").exists()
+        assert (downloads/names[0]).exists()
+        with patch("builtins.input",side_effect=["2","y","DELETE"]):
+            ns["cleanup_menu"]()
+        assert unknown.exists() and (folder/names[5]).is_symlink()
+        assert not (folder/names[1]).exists()
+        # Active services block deletion before confirmation.
+        def refuse():
+            raise ValueError("busy")
+        with patch.dict(ns,require_idle=refuse), patch("builtins.input",return_value="2"):
+            try:
+                ns["cleanup_menu"]()
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("busy cleanup accepted")
+        prefix=Path(home)/"prefix"
+        (prefix/"bin").mkdir(parents=True)
+        launcher=prefix/"bin/spire-box"
+        launcher.write_text(src)
+        tavern=Path(home)/"SillyTavern"
+        tavern.mkdir()
+        (tavern/"keep").touch()
+        rc=Path(home)/".bashrc"
+        rc.write_text(ns["AUTO_BLOCK"]+"\n# tavern settings\n")
+        (ns["UPDATE_DIR"]).mkdir(parents=True,exist_ok=True)
+        (ns["UPDATE_DIR"]/"keep").touch()
+        with patch.dict(os.environ,PREFIX=str(prefix)):
+            with patch.object(ns["subprocess"],"run",return_value=SimpleNamespace(returncode=0,stdout="https://github.com/YuuLuo/spire-advisor.git\n")),patch("builtins.input",side_effect=["y","UNINSTALL"]):
+                try:
+                    ns["uninstall_box"]()
+                except SystemExit as exc:
+                    assert exc.code==20
+                else:
+                    raise AssertionError("uninstall should close menu")
+        assert not root.exists() and not launcher.exists()
+        assert (tavern/"keep").exists() and (downloads/names[0]).exists()
+        assert (backup/"unrelated.pt").exists() and (ns["UPDATE_DIR"]/"keep").exists()
+        assert "# tavern settings" in rc.read_text() and ns["AUTO_BEGIN"] not in rc.read_text()
+print("Model management and guarded cleanup tests passed.")
