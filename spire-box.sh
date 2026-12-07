@@ -406,10 +406,12 @@ def choose_model_sources():
                 print('   位置：'+str(p.parent))
         else:
             print('没有找到匹配模型。请确认已下载到本机，而不只是保存到网盘。')
-            print('如未授权文件访问，请先运行 termux-setup-storage 并授权。')
-        choice=input('输入文件编号（空格分隔），A 全选，P 手动路径，0 返回：').strip().lower()
+            print('自动搜索需要文件权限：termux-setup-storage。')
+        choice=input('文件编号（空格分隔），A 全选，U 打开文件选择器，P 手动路径，0 返回：').strip().lower()
         if choice in ('','0'):
             return []
+        if choice=='u':
+            return None
         if choice=='p':
             raw=input('请输入本地文件或目录的完整路径（不要输入网盘链接）：').strip()
             if not raw:
@@ -426,15 +428,7 @@ def choose_model_sources():
             continue
         return [files[i-1] for i in sorted(set(map(int,fields)))]
 
-def import_models():
-    require_idle()
-    folder=model_folder()
-    print('网盘链接及说明：https://github.com/lib935059-create/SpireBox#离线模型下载专区')
-    print('自动搜索 Download、夸克、百度网盘等公共下载目录及子目录。')
-    print('原始 .pt 或 ZIP 无需解压；仅导入 SHA-256 匹配的模型，不执行包内代码。')
-    files=choose_model_sources()
-    if not files:
-        return
+def import_model_source(p,folder,picked=False):
     expected_by_name=dict(zip(MODELS,HASHES))
     accepted=0
     def import_one(name,stream):
@@ -458,29 +452,195 @@ def import_models():
             if sha256(part)!=expected:
                 print('跳过：SHA-256 不匹配 '+name)
                 return
+            require_idle()
             install_verified(part,dest,expected)
             accepted+=1
             print('导入成功 '+role_label(name))
         finally:
             part.unlink(missing_ok=True)
-    for p in files:
-        if p.suffix.lower()=='.pt':
-            if p.name not in expected_by_name:
-                print('跳过：不是当前兼容组合的文件 '+p.name)
-                continue
+    if picked:
+        # Browser upload has no trusted filename; identify raw PT by hash first.
+        actual=sha256(p)
+        name=next((n for n,h in expected_by_name.items() if h==actual),None)
+        if name:
             with p.open('rb') as stream:
-                import_one(p.name,stream)
-        else:
-            with zipfile.ZipFile(p) as archive:
-                for info in archive.infolist():
-                    name=Path(info.filename).name
-                    if info.is_dir() or name not in expected_by_name:
-                        continue
-                    if info.file_size>1024**3:
-                        print('跳过过大的模型 '+name)
-                        continue
-                    with archive.open(info) as stream:
-                        import_one(name,stream)
+                import_one(name,stream)
+            return accepted
+    elif p.name in expected_by_name:
+        with p.open('rb') as stream:
+            import_one(p.name,stream)
+        return accepted
+    if not zipfile.is_zipfile(p):
+        return 0
+    with zipfile.ZipFile(p) as archive:
+        processed=set()
+        for info in archive.infolist():
+            name=Path(info.filename).name
+            if info.is_dir() or name not in expected_by_name or name in processed:
+                continue
+            if info.file_size>1024**3:
+                print('跳过过大的模型 '+name)
+                continue
+            before=accepted
+            with archive.open(info) as stream:
+                import_one(name,stream)
+            if accepted>before:
+                processed.add(name)
+    return accepted
+
+PICKER_HTML = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpireBox 本地模型导入</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#10171e;color:#eef5f6;margin:0;padding:24px;line-height:1.6}
+main{max-width:560px;margin:auto}h1{font-size:25px;color:#65dde0}
+button,input{font:inherit;max-width:100%;box-sizing:border-box}
+button{padding:13px 18px;border:0;border-radius:10px;background:#76d9cb;color:#102421;margin:8px 0;width:100%;font-weight:700}
+button:disabled{opacity:.5}input{width:100%;padding:14px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1a2530;padding:12px;border-radius:10px}
+small{color:#adbbc7}progress{width:100%}
+</style><main><h1>⚔ SpireBox 本地模型导入</h1>
+<p>从手机文件管理器选择原始 PT 模型或 ZIP 整合包，可多选。无需解压。</p>
+<p><small>文件仅传输到本机 Termux，不上传互联网。每个模型通过 SHA-256 校验后才安装。</small></p>
+<input id="files" type="file" multiple>
+<button id="send">开始导入所选文件</button>
+<progress id="progress" max="100" value="0"></progress>
+<pre id="log">请选择文件。</pre>
+<button id="finish">完成 / 返回工具箱</button>
+<script>
+const files=document.getElementById('files'), send=document.getElementById('send'), finish=document.getElementById('finish'), log=document.getElementById('log'), bar=document.getElementById('progress');
+const base=location.pathname;
+function postFile(file){return new Promise((resolve,reject)=>{
+ const xhr=new XMLHttpRequest();xhr.open('POST',base+'/import');
+ xhr.setRequestHeader('Content-Type','application/octet-stream');
+ xhr.upload.onprogress=e=>{if(e.lengthComputable)bar.value=e.loaded/e.total*100};
+ xhr.onload=()=>{if(xhr.status===200)resolve(xhr.responseText);else reject(new Error(xhr.responseText||('HTTP '+xhr.status)))};
+ xhr.onerror=()=>reject(new Error('本地连接中断，请返回 Termux 检查。'));
+ xhr.send(file);
+});}
+send.onclick=async()=>{if(!files.files.length){log.textContent='请先选择文件。';return;}
+ send.disabled=finish.disabled=files.disabled=true;log.textContent='';
+ for(const file of Array.from(files.files)){bar.value=0;log.textContent+='正在导入 '+file.name+'…\\n';
+  try{const result=await postFile(file);log.textContent+=result+'\\n';}
+  catch(e){log.textContent+='未完成：'+e.message+'\\n';}}
+ send.disabled=finish.disabled=files.disabled=false;
+};
+finish.onclick=async()=>{finish.disabled=send.disabled=true;try{
+ const response=await fetch(base+'/finish',{method:'POST',body:''});
+ if(!response.ok)throw new Error('本地连接已关闭');
+ log.textContent+='\\n导入结束，请返回 Termux。';
+}catch(e){log.textContent+='\\n请返回 Termux。';}};
+</script></main></html>'''
+
+def browser_import(folder):
+    from http.server import HTTPServer,BaseHTTPRequestHandler
+    import secrets
+    token='/'+secrets.token_urlsafe(24)
+    finished=False
+    accepted=0
+    deadline=time.monotonic()+600
+    class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(120)
+        def log_message(self,*args):
+            pass
+        def reply(self,status,body,kind='text/plain; charset=utf-8'):
+            data=body.encode('utf-8')
+            self.send_response(status)
+            self.send_header('Content-Type',kind)
+            self.send_header('Content-Length',str(len(data)))
+            self.send_header('Cache-Control','no-store')
+            self.send_header('X-Content-Type-Options','nosniff')
+            self.send_header('Referrer-Policy','no-referrer')
+            self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'")
+            self.end_headers()
+            self.wfile.write(data)
+        def allowed(self):
+            host='127.0.0.1:'+str(self.server.server_port)
+            return self.headers.get('Host')==host and self.headers.get('Origin') in (None,'http://'+host)
+        def do_GET(self):
+            if not self.allowed() or self.path!=token:
+                self.reply(404,'Not found')
+                return
+            self.reply(200,PICKER_HTML,'text/html; charset=utf-8')
+        def do_POST(self):
+            nonlocal finished,accepted,deadline
+            if not self.allowed() or self.path not in (token+'/import',token+'/finish'):
+                self.reply(403,'拒绝非本地或无效会话请求')
+                return
+            if self.path==token+'/finish':
+                finished=True
+                self.reply(200,'完成')
+                return
+            length=self.headers.get('Content-Length','')
+            if self.headers.get('Transfer-Encoding') or not re.fullmatch(r'[0-9]{1,10}',length) or not 0<int(length)<=2*1024**3:
+                self.reply(400,'文件大小无效或超过 2 GiB')
+                return
+            size=int(length)
+            if shutil.disk_usage(folder).free < size+128*1024**2:
+                self.reply(507,'手机剩余空间不足，请清理空间')
+                return
+            fd,tmp=tempfile.mkstemp(prefix='.picker-',dir=folder)
+            p=Path(tmp)
+            try:
+                require_idle()
+                with os.fdopen(fd,'wb') as out:
+                    fd=None
+                    remaining=size
+                    while remaining:
+                        chunk=self.rfile.read(min(1024*1024,remaining))
+                        if not chunk:
+                            raise ValueError('文件传输未完成')
+                        out.write(chunk)
+                        remaining-=len(chunk)
+                count=import_model_source(p,folder,picked=True)
+                accepted+=count
+                self.reply(200 if count else 422,f'{count} 个模型已验证或已安装。' if count else '未找到哈希匹配的模型，请检查版本和文件。')
+            except (OSError,ValueError,zipfile.BadZipFile,RuntimeError) as exc:
+                print('本地导入失败：',exc)
+                try:
+                    self.reply(400,'导入失败，请检查 Termux 日志、文件或可用空间。')
+                except OSError:
+                    pass
+            finally:
+                if fd is not None:
+                    os.close(fd)
+                p.unlink(missing_ok=True)
+                deadline=time.monotonic()+600
+    with HTTPServer(('127.0.0.1',0),Handler) as server:
+        server.timeout=1
+        url=f'http://127.0.0.1:{server.server_port}{token}'
+        print('本机导入页面（仅在本次操作期间有效）：',url,flush=True)
+        print('浏览器选择文件后点击开始导入；结束后点击完成，或回到 Termux 按 Ctrl+C。',flush=True)
+        opener=shutil.which('termux-open-url')
+        if opener:
+            try:
+                subprocess.run([opener,url],check=False,timeout=10)
+            except (OSError,subprocess.TimeoutExpired):
+                pass
+        try:
+            while not finished and time.monotonic()<deadline:
+                server.handle_request()
+        except KeyboardInterrupt:
+            print('\n本地文件选择已关闭。')
+    print(f'本机导入页面已关闭：{accepted} 个模型条目已验证或已安装。')
+
+def import_models():
+    require_idle()
+    folder=model_folder()
+    print('网盘链接及说明：https://github.com/lib935059-create/SpireBox#离线模型下载专区')
+    print('自动搜索 Download、夸克、百度网盘等公共下载目录及子目录。')
+    print('原始 .pt 或 ZIP 无需解压；仅导入 SHA-256 匹配的模型，不执行包内代码。')
+    files=choose_model_sources()
+    if files is None:
+        browser_import(folder)
+        return
+    accepted=0
+    for p in files:
+        try:
+            accepted+=import_model_source(p,folder)
+        except (OSError,ValueError,zipfile.BadZipFile,RuntimeError) as exc:
+            print(f'跳过 {p.name}：{exc}')
     print(f'完成：{accepted} 个模型条目已验证或已安装。')
     if not accepted:
         print('未找到可用模型。请确认文件名、版本和完整性；不支持 RAR/7z。')
