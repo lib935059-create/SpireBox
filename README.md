@@ -23,13 +23,19 @@
 
 ## 快速开始
 
-### 1. 下载并安装 Termux
+### 1. 下载安卓移植启动器
+
+- **[Sts2MobileLauncher 安卓移植启动器下载（GitHub Releases）](https://github.com/ModinMobileSTS/Sts2MobileLauncher/releases)**
+- 根据启动器发布说明选择适用版本并下载安装 APK，导入自己合法拥有的游戏文件。
+- 本工具箱当前初始兼容游戏版本为 `v0.114.0`，请确认游戏能够正常运行并支持加载 MOD。已有启动器的用户无需重复安装。
+
+### 2. 下载并安装 Termux
 
 - **[Termux 官方 GitHub 下载（Releases）](https://github.com/termux/termux-app/releases/latest)**
 - 在发布页面的 Assets 中选择适合手机架构的 APK（ARM64 对应 `arm64-v8a`，如有 universal 通用版也可选择）。
 - 已安装 Termux 的用户可直接复用，无需卸载重装，避免丢失酒馆等已有数据。
 
-### 2. 下载并启动 SpireBox
+### 3. 下载并启动 SpireBox
 
 打开 Termux。如果提示没有 `curl` 命令，先执行 `pkg install curl`，然后复制以下命令：
 
@@ -39,7 +45,7 @@ curl -fL https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-
 
 也可以在 [这里查看或下载脚本](https://github.com/lib935059-create/SpireBox/blob/main/spire-box.sh)，审阅代码后执行。若从浏览器下载到 Download，请先运行 `termux-setup-storage` 并授权，再执行 `bash ~/storage/downloads/spire-box.sh`。
 
-### 3. 一键安装 AI 环境
+### 4. 一键安装 AI 环境
 
 选择 `1` 一键安装，阅读提示并确认。已有可用环境会优先复用；需要时会升级 Termux 软件包，可能影响其他 Python/Node.js 项目，请提前备份。安装中断后可再次选择 1，完整且哈希匹配的模型会被跳过。已有源码不自动覆盖、已有不同版本权重不自动删除。
 
