@@ -4,7 +4,7 @@
 
 **《杀戮尖塔2》安卓 AI 爬塔工具箱**
 
-![Version](https://img.shields.io/badge/version-v1.1.0--beta-blue)
+![Version](https://img.shields.io/badge/version-v1.2.0--beta-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-green)
 ![Runtime](https://img.shields.io/badge/runtime-Termux-orange)
 
@@ -50,6 +50,12 @@ curl -fL https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-
 | 8 | 诊断环境 |
 | 9 | 使用说明 |
 | 10 | 设置打开 Termux 时自动进入菜单或启动 AI 待机 |
+| 11 | 检查上游 MOD、模型和工具箱更新 |
+| 12 | 按实际游戏版本成套更新 MOD、服务端及模型 |
+| 13 | 校验及补齐当前组合模型 |
+| 14 | 更新 SpireBox 本身 |
+| 15 | 从备份回退工具箱或服务端及模型 |
+| 16 | 开启或关闭进入菜单时自动检查更新 |
 | 0 | 退出菜单，保留后台服务 |
 
 待机代理监听 127.0.0.1:47800，收到实际 TCP 数据后启动内部推理服务（47801）。空闲 60 秒结束推理子进程；游戏连接恢复时重新加载。并不保证零耗电，Android 仍可能清理后台，重启手机后需再次启动。此工具箱与之前酒馆扩展共享同一 AI 服务，不要同时启动旧版 `spire-ai`。不自动申请唤醒锁。
@@ -81,4 +87,16 @@ curl -fL https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-
 
 ## 公测说明
 
-本仓库首发为 v1.1.0-beta。欢迎通过 [Issues](https://github.com/lib935059-create/SpireBox/issues) 反馈问题；请提供游戏版本、Android 版本、CPU 架构以及已脱敏的日志。不要提交账号凭据、个人聊天数据或完整设备标识。暂未选定本工具箱的开源许可证；第三方项目各自的许可仍然适用。
+当前为 v1.2.0-beta；初始兼容组合保持不变。欢迎通过 [Issues](https://github.com/lib935059-create/SpireBox/issues) 反馈问题；请提供游戏版本、Android 版本、CPU 架构以及已脱敏的日志。不要提交账号凭据、个人聊天数据或完整设备标识。暂未选定本工具箱的开源许可证；第三方项目各自的许可仍然适用。
+
+
+## v1.2 版本管理
+
+- 选择 **11** 查询 YuuLuo 两个项目的最新正式 Release，并查看本仓库的兼容清单。网络失败或限流会提示，不影响本地 AI。
+- 选择 **16 → 1** 开启进入工具箱时的自动检查，默认关闭；只检查和提示，不进行无人值守的下载或安装。
+- 选择 **12** 前完全退出游戏，并选择 3 停止 AI。输入实际游戏版本，只会安装本仓库 [compatibility.json](compatibility.json) 中登记的组合。当前清单仅包含 v0.114.0 / v1.7.4 / v2.2；新上游版本需要维护者核对并更新清单后才能使用。不同版本协议、模型及词表不能仅凭版本号判断兼容性。
+- 新组合在独立临时目录下载，六角色权重 SHA-256 校验、MOD ZIP CRC 检查和服务端 --help 启动参数检查通过后才切换。旧目录保留；实际游戏推理仍需真机验证。若新组合无法运行，选择 15 回退并重新导入对应旧 MOD。
+- 选择 **14** 从仓库下载工具箱，检查 Shell 和内嵌 Python 语法，确认后替换已安装命令并保留备份。退出菜单后输入 `spire-box` 使用新版。旧 v1.1 用户需要首次执行首页的安装命令获取 v1.2。
+- 选择 **15** 可以回退已有的工具箱或成套推理环境备份。游戏内 MOD 仍需手动导入或切回旧版。备份位于 `~/.spire-toolbox/update-backups/`，会占用额外存储空间。
+
+v1.2 更新功能尚未进行 Android 真机验收；首次升级请备份重要数据，不要同时运行其他 SpireBox 管理会话。当前没有自动修改游戏 APK 或自动导入 MOD 的功能。上游新版本未登记前不会自动覆盖现有环境。
