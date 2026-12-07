@@ -4,7 +4,7 @@
 
 **《杀戮尖塔2》安卓 AI 爬塔工具箱**
 
-![Version](https://img.shields.io/badge/version-v1.3.0--beta-blue)
+![Version](https://img.shields.io/badge/version-v1.3.1--beta-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-green)
 ![Runtime](https://img.shields.io/badge/runtime-Termux-orange)
 
@@ -128,9 +128,23 @@ GitHub 下载慢时，可通过浏览器或网盘下载当前兼容组合的原�
 | 17 | 更新 SpireBox |
 | 18 | 历史版本回退 |
 | 19 | 自动检查更新设置 |
+| 20 | 卸载与清理管理 |
 | 0 | 退出菜单，保留后台服务 |
 
 待机代理监听 127.0.0.1:47800，收到实际 TCP 数据后启动内部推理服务（47801）。空闲 60 秒结束推理子进程；游戏连接恢复时重新加载。并不保证零耗电，Android 仍可能清理后台，重启手机后需再次启动。此工具箱与之前酒馆扩展共享同一 AI 服务，不要同时启动旧版 `spire-ai`。不自动申请唤醒锁。
+
+## 卸载与清理管理（选项 20）
+
+先选择 6 停止 AI 并退出游戏，再打开 20：
+
+- 1：删除指定角色权重（可多选）。
+- 2：删除当前兼容组合的全部六角色权重。
+- 3：清理未完成的模型下载 `.pt.part`（之后需重新下载）。
+- 4：清理已识别的旧模型备份，包括 `~/spire-old-日期-时间/spire-advisor/models/`、`~/spire-models-backup*` 中符合命名规则的备份、成套更新备份中的模型及当前坏文件备份。保留目录、源码和其他文件；清理后相应回退可能需要重新下载模型。
+- 5：卸载当前 SpireBox 和已识别的 SpireAdvisor 服务端及模型；关闭自身 Bash 自启。保留历史备份、Download 离线包、游戏 MOD、酒馆文件及共享 Python/PyTorch 依赖。依赖同一 AI 服务的旧工具箱扩展将无法启动该服务；双工具箱切换器菜单仍保留。
+- 0：返回。
+
+删除前显示文件及大小，先输入 y，再输入大写 DELETE（卸载时输入 UNINSTALL）。AI 正在运行时拒绝删除；模型清理不跟随符号链接；服务端 Git 来源无法识别时拒绝递归卸载。文件大小合计仅供参考。新功能待 Android 真机回归。
 
 ## 可选自启动（选项 14）
 - 1：新建 Termux 终端会话时自动进入菜单。
@@ -159,7 +173,7 @@ GitHub 下载慢时，可通过浏览器或网盘下载当前兼容组合的原�
 
 ## 公测说明
 
-当前为 v1.3.0-beta；初始兼容组合保持不变。欢迎通过 [Issues](https://github.com/lib935059-create/SpireBox/issues) 反馈问题；请提供游戏版本、Android 版本、CPU 架构以及已脱敏的日志。不要提交账号凭据、个人聊天数据或完整设备标识。暂未选定本工具箱的开源许可证；第三方项目各自的许可仍然适用。
+当前为 v1.3.1-beta；初始兼容组合保持不变。欢迎通过 [Issues](https://github.com/lib935059-create/SpireBox/issues) 反馈问题；请提供游戏版本、Android 版本、CPU 架构以及已脱敏的日志。不要提交账号凭据、个人聊天数据或完整设备标识。暂未选定本工具箱的开源许可证；第三方项目各自的许可仍然适用。
 
 
 ## 版本管理（v1.3）
