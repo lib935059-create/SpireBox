@@ -4,7 +4,7 @@
 
 **《杀戮尖塔2》安卓 AI 爬塔工具箱**
 
-![Version](https://img.shields.io/badge/version-v1.2.0--beta-blue)
+![Version](https://img.shields.io/badge/version-v1.2.1--beta-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-green)
 ![Runtime](https://img.shields.io/badge/runtime-Termux-orange)
 
@@ -87,7 +87,7 @@ curl -fL https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-
 
 ## 公测说明
 
-当前为 v1.2.0-beta；初始兼容组合保持不变。欢迎通过 [Issues](https://github.com/lib935059-create/SpireBox/issues) 反馈问题；请提供游戏版本、Android 版本、CPU 架构以及已脱敏的日志。不要提交账号凭据、个人聊天数据或完整设备标识。暂未选定本工具箱的开源许可证；第三方项目各自的许可仍然适用。
+当前为 v1.2.1-beta；初始兼容组合保持不变。欢迎通过 [Issues](https://github.com/lib935059-create/SpireBox/issues) 反馈问题；请提供游戏版本、Android 版本、CPU 架构以及已脱敏的日志。不要提交账号凭据、个人聊天数据或完整设备标识。暂未选定本工具箱的开源许可证；第三方项目各自的许可仍然适用。
 
 
 ## v1.2 版本管理
