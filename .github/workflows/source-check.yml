@@ -5,6 +5,7 @@ on:
     paths:
       - 'spire-box.sh'
       - 'compatibility.json'
+      - 'tests/test_models.py'
       - '.github/workflows/source-check.yml'
   workflow_dispatch:
 
@@ -47,3 +48,6 @@ jobs:
               assert ns["version_key"]("v1.10") > ns["version_key"]("v1.9")
               print("Source and catalog checks passed.")
           PY
+
+      - name: Check model selection and offline import
+        run: python3 tests/test_models.py
