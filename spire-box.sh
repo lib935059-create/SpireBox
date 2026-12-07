@@ -473,7 +473,7 @@ import json
 import re
 import tempfile
 
-BOX_VERSION = '1.2.0-beta'
+BOX_VERSION = '1.2.1-beta'
 BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
 CATALOG_URL = BOX_URL + 'compatibility.json'
 BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
@@ -965,12 +965,14 @@ if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
 fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '           v1.2 公测版' '══════════════════════════════════'
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.2.1 公测版' '══════════════════════════════════'
   printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
-  printf '\033[1;33m%s\033[0m\n' '【 部署 】'
-  printf '%s\n' ' 1. 一键安装（环境 + 六角色 + MOD）' ' 4. 补齐 / 校验全部角色模型' ' 7. 单独下载游戏 MOD ZIP' ''
-  printf '\033[1;32m%s\033[0m\n' '【 AI 服务 】'
-  printf '%s\n' ' 2. 一键启动（后台自动待机）' ' 3. 一键停止' ' 5. 查看运行状态与日志' ' 6. 查看 AI 内存占用' ' 8. 环境诊断' '' ' 9. 安装 / 使用说明' '10. 自启动设置' '' '【 版本管理 】' '11. 检查上游更新' '12. 成套更新 MOD / 服务端 / 模型' '13. 校验及补齐当前组合模型' '14. 更新 SpireBox' '15. 历史版本回退' '16. 自动检查更新设置' ' 0. 退出菜单（不停止 AI）' '══════════════════════════════════'
+  printf '\033[1;32m%s\033[0m\n' '【 安装与运行 】'
+  printf '%s\n' ' 1. 一键安装（环境 + 六角色 + MOD）' ' 2. 一键启动（后台自动待机）' ' 3. 一键停止' ' 4. 补齐 / 校验全部角色模型' ''
+  printf '\033[1;36m%s\033[0m\n' '【 工具与设置 】'
+  printf '%s\n' ' 5. 查看运行状态与日志' ' 6. 查看 AI 内存占用' ' 7. 单独下载游戏 MOD ZIP' ' 8. 环境诊断' ' 9. 安装 / 使用说明' '10. 自启动设置' ''
+  printf '\033[1;33m%s\033[0m\n' '【 版本管理 】'
+  printf '%s\n' '11. 检查上游更新' '12. 成套更新 MOD / 服务端 / 模型' '13. 校验及补齐当前组合模型' '14. 更新 SpireBox' '15. 历史版本回退' '16. 自动检查更新设置' '' ' 0. 退出菜单（不停止 AI）' '══════════════════════════════════'
   read -r -p '请输入选项 [0-16]：' n || exit 0
   case "$n" in
     1) install_all;; 2) run start;; 3) run stop;; 4) run download;; 5) run status;; 6) run memory;; 7) run mod;; 8) run doctor;; 10) run autostart;; 11) run updates;; 12) run bundle-update;; 13) run download;; 14) run self-update;; 15) run rollback;; 16) run update-settings;;
