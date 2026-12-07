@@ -1,0 +1,691 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# SPIRE_ANDROID_TOOLBOX_V1 - independent community helper
+# Requires official Termux ARM64. Optional shell autostart; no default changes to SillyTavern.
+set -u
+if [ -z "${PREFIX:-}" ] || [ ! -x "$PREFIX/bin/pkg" ] || [ "$(uname -m)" != aarch64 ]; then
+  echo '请在 Android ARM64 的 Termux 中运行（不是 Debian / proot）。'; exit 1
+fi
+umask 077
+BOX="$HOME/.spire-toolbox"
+mkdir -p "$BOX" || exit 1
+# Autostart can use the already installed manager without rewriting files.
+if [ "${1:-}" = --start ] && [ "$0" = "$PREFIX/bin/spire-box" ] && [ -f "$BOX/manager.py" ]; then
+  if ! command -v python >/dev/null; then echo '请先安装 SpireBox 环境。'; exit 1; fi
+  exec python -B "$BOX/manager.py" start
+fi
+# Copy the current script to a private path; do not overwrite unrelated commands.
+if [ ! -f "$PREFIX/bin/spire-box" ] || grep -q '^# SPIRE_ANDROID_TOOLBOX_V1' "$PREFIX/bin/spire-box"; then
+  if [ "$0" != "$PREFIX/bin/spire-box" ]; then
+    cp "$0" "$BOX/launcher.tmp.$$" && chmod 700 "$BOX/launcher.tmp.$$" && mv "$BOX/launcher.tmp.$$" "$PREFIX/bin/spire-box" || exit 1
+  fi
+else
+  echo '已有其他 spire-box 命令，未覆盖；仍可用本文件启动。'
+fi
+cat > "$BOX/manager.py.tmp.$$" <<'SPIRE_MANAGER_EOF'
+#!/usr/bin/env python3
+import fcntl
+import hashlib
+import zipfile
+import shutil
+import os
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+HOME = Path.home()
+ROOT = HOME / 'spire-advisor'
+IDLE = HOME / 'spire_idle.py'
+STATE = HOME / '.spire-menu'
+STATE.mkdir(mode=0o700, exist_ok=True)
+PIDFILE = STATE / 'relay.pid'
+LOG = STATE / 'relay.log'
+MODELS = (
+    'IRONCLAD-s49r4-h18-v97070-ema.pt',
+    'SILENT-s59r4-h18-v244774-ema.pt',
+    'REGENT-s58r4-h15-v64618-ema.pt',
+    'NECROBINDER-s50r4-h12-v107696-ema.pt',
+    'DEFECT-s48d12-h15-v104813-ema.pt',
+    'FOOL-s44fr4-h15-v255133-ema.pt',
+)
+
+
+def proc_info(pid):
+    try:
+        p = Path('/proc') / str(pid)
+        if p.stat().st_uid != os.getuid():
+            return None
+        args = [os.fsdecode(a) for a in (p / 'cmdline').read_bytes().split(b'\0') if a]
+        raw = (p / 'stat').read_text().rsplit(')', 1)[1].split()
+        if raw[0] == 'Z':
+            return None
+        return args, int(raw[1]), raw[19]
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def is_relay(pid):
+    info = proc_info(pid)
+    if not info:
+        return False
+    args = info[0]
+    if len(args) < 2 or not Path(args[0]).name.startswith('python'):
+        return False
+    try:
+        script_index = 1
+        while script_index < len(args) and args[script_index] in ('-u', '-B', '-I', '-E', '-s', '-S'):
+            script_index += 1
+        if script_index >= len(args):
+            return False
+        script = Path(args[script_index])
+        if not script.is_absolute():
+            script = Path(os.readlink(f'/proc/{pid}/cwd')) / script
+        return script.resolve() == IDLE.resolve()
+    except OSError:
+        return False
+
+
+def all_pids():
+    try:
+        return [int(p.name) for p in Path('/proc').iterdir() if p.name.isdecimal()]
+    except OSError:
+        return []
+
+
+def relay_pids():
+    candidates = set(all_pids())
+    try:
+        candidates.add(int(PIDFILE.read_text().strip()))
+    except (OSError, ValueError):
+        pass
+    return sorted(p for p in candidates if is_relay(p))
+
+
+def listening(port):
+    with socket.socket() as sock:
+        sock.settimeout(0.3)
+        return sock.connect_ex(('127.0.0.1', port)) == 0
+
+
+def children(pid):
+    result = set()
+    try:
+        result.update(int(p) for p in Path(f'/proc/{pid}/task/{pid}/children').read_text().split())
+    except (OSError, ValueError):
+        pass
+    for p in all_pids():
+        info = proc_info(p)
+        if info and info[1] == pid:
+            result.add(p)
+    return sorted(p for p in result if proc_info(p) and proc_info(p)[1] == pid)
+
+
+def backend_pids(relays):
+    result = []
+    for pid in relays:
+        for child in children(pid):
+            info = proc_info(child)
+            if info and 'server/advisor_server.py' in info[0] and '47801' in info[0]:
+                result.append(child)
+    return result
+
+
+def start():
+    if relay_pids():
+        print('AI 自动待机服务已经运行，无需重复启动。')
+        return
+    if listening(47800) or listening(47801):
+        print('端口 47800 或 47801 已被占用。请先停止旧的 AI 服务（原终端 Ctrl+C），不自动结束未知进程。')
+        return
+    if not IDLE.is_file() or not (ROOT / 'server/advisor_server.py').is_file():
+        print('未找到推理服务文件，请先选择 1 安装。')
+        return
+    if not any(p.stat().st_size for p in (ROOT / 'models').glob('*.pt') if p.is_file()):
+        print('没有可用模型，请先选择 1 安装或 4 下载。')
+        return
+    if LOG.exists() and LOG.stat().st_size > 2 * 1024 * 1024:
+        LOG.replace(STATE / 'relay.previous.log')
+    with LOG.open('wb') as log:
+        p = subprocess.Popen([sys.executable, '-u', str(IDLE)], cwd=HOME,
+                             stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                             start_new_session=True)
+    PIDFILE.write_text(str(p.pid))
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        if p.poll() is not None:
+            print('启动失败：\n' + LOG.read_text(errors='replace')[-2500:])
+            PIDFILE.unlink(missing_ok=True)
+            return
+        if '[待机]' in LOG.read_text(errors='replace') and listening(47800):
+            print(f'AI 自动待机已启动（PID {p.pid}），可返回工具箱菜单或直接打开游戏。')
+            print('空闲 60 秒自动释放模型，不额外申请防休眠锁。')
+            return
+        time.sleep(0.1)
+    print(f'启动状态待确认，请选择 5 查看日志：{LOG}')
+
+
+def stop():
+    relays = relay_pids()
+    if not relays:
+        print('未发现自动待机服务。若旧版 spire-ai 仍在运行，请在原终端按 Ctrl+C。')
+        return
+    targets = {p: proc_info(p) for p in relays}
+    for p, identity in targets.items():
+        if identity and is_relay(p) and proc_info(p) == identity:
+            try:
+                os.kill(p, signal.SIGINT)
+            except ProcessLookupError:
+                pass
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        remaining = [p for p in relays if is_relay(p) and proc_info(p) == targets[p]]
+        if not remaining:
+            PIDFILE.unlink(missing_ok=True)
+            print('自动待机服务已退出。')
+            if listening(47801):
+                print('内部端口仍在监听，请稍后查看 5；未强制终止其他进程。')
+            return
+        time.sleep(0.2)
+    print('服务仍在退出或未响应，未强制结束。请查看 5 或回到原终端停止。')
+
+
+HASHES = (
+    'c79ee4cafc1fa5939378eabb4855670184c4fb885fea640bbd6e367475a60222',
+    'a9637cc156e593df3516bb838cb0419f587d638efc31b201f68efeeb9175c96c',
+    'd8a02d6ed8370731739ac248924414367459fa8af1c27417aafcd4839eafd2b7',
+    'db5b4ef330d0ef63f8ec53ec2eb7ad482ee8f5698b85a9b84c4bf5827fd02b6b',
+    '7ccd0b179b1835032d69410c169a5781e6501cc06481e1cb747172b28cf1225f',
+    '579f2cad5bc2076ba39a35d7050fe924ad33d67e2e74370f56037322ac9d52c0',
+)
+BASE = 'https://github.com/YuuLuo/spirenet/releases/download/v2.2/'
+MOD_NAME = 'SpireAdvisor-v1.7.4-STS2-v0.114.0.zip'
+MOD_URL = 'https://github.com/YuuLuo/spire-advisor/releases/download/v1.7.4/' + MOD_NAME
+
+def sha256(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+def busy():
+    return bool(relay_pids() or listening(47800) or listening(47801))
+
+def require_idle():
+    if busy():
+        raise ValueError('请先选择 3 停止待机服务；旧版 spire-ai 请在原终端 Ctrl+C。')
+
+def download():
+    require_idle()
+    if not (ROOT / 'server/advisor_server.py').is_file():
+        raise ValueError('项目未安装，请先选择 1。')
+    folder = ROOT / 'models'
+    folder.mkdir(exist_ok=True)
+    # Never delete or move unknown weights in an existing user's installation.
+    extras = [p.name for p in folder.glob('*.pt') if p.name not in MODELS]
+    if extras:
+        print('注意：检测到其他权重，请自行确认没有同角色旧版混用：' + ', '.join(extras))
+    for i, (name, expected) in enumerate(zip(MODELS, HASHES), 1):
+        dest = folder / name
+        if dest.is_file() and sha256(dest) == expected:
+            print(f'[{i}/6] 校验通过，跳过 {name}', flush=True)
+            continue
+        if dest.exists():
+            print(f'[{i}/6] 现有文件校验失败，下载后保留原文件备份。', flush=True)
+        part = folder / (name + '.part')
+        print(f'[{i}/6] 下载 {name}', flush=True)
+        subprocess.run(['curl','-fL','--retry','3','--connect-timeout','20',BASE+name,'-o',str(part)], check=True)
+        if sha256(part) != expected:
+            raise ValueError(f'{name} SHA-256 不匹配，未替换原文件；请重新下载。')
+        if dest.exists():
+            backup = folder / (name + '.bad-' + str(time.time_ns()))
+            dest.rename(backup)
+        part.replace(dest)
+        print('SHA-256 校验通过。')
+    print('六个模型全部通过官方 SHA-256 校验。')
+
+def mod_download():
+    folder = HOME / 'storage/downloads'
+    if not folder.is_dir() or not os.access(folder, os.W_OK):
+        folder = STATE
+        print('未取得 Download 目录权限，暂存于工具箱目录。')
+    dest = folder / MOD_NAME
+    part = folder / (MOD_NAME + '.part')
+    subprocess.run(['curl','-fL','--retry','3','--connect-timeout','20',MOD_URL,'-o',str(part)],check=True)
+    with zipfile.ZipFile(part) as z:
+        if not z.namelist() or z.testzip() is not None:
+            raise ValueError('MOD ZIP 检查失败。')
+    part.replace(dest)
+    print(f'MOD ZIP 已下载：{dest}（ZIP CRC 检查，非官方哈希认证）')
+    print('请在启动器手动导入并启用 MOD，切换键鼠模式。')
+    if folder == STATE:
+        print('授权 termux-setup-storage 后可复制到 ~/storage/downloads/，或浏览器直接下载：')
+        print(MOD_URL)
+
+def install_project():
+    require_idle()
+    server = ROOT / 'server/advisor_server.py'
+    if ROOT.exists():
+        if not server.is_file() or not (ROOT / 'vocab').is_dir():
+            raise ValueError('已有项目目录不完整；为保护旧文件，不自动覆盖。')
+        print('复用已有项目，不执行 git reset / pull。')
+        tag = subprocess.run(['git','-C',str(ROOT),'describe','--tags','--exact-match'],capture_output=True,text=True)
+        if tag.stdout.strip() != 'v1.7.4':
+            print('现有源码不是可确认的 v1.7.4 标签；请自行确认兼容性。')
+    else:
+        tmp = HOME / ('.spire-clone-' + str(time.time_ns()))
+        try:
+            subprocess.run(['git','clone','--depth','1','--branch','v1.7.4','https://github.com/YuuLuo/spire-advisor.git',str(tmp)],check=True)
+            if not (tmp / 'server/advisor_server.py').is_file() or not (tmp / 'vocab').is_dir():
+                raise ValueError('源码结构不完整。')
+            tmp.rename(ROOT)
+        finally:
+            if tmp.exists():
+                shutil.rmtree(tmp)
+    download()
+    mod_download()
+    print('安装完成。先导入 MOD，然后选择 2 启动 AI。')
+
+def doctor():
+    print('架构:', os.uname().machine, 'Python:', sys.version.split()[0])
+    print('HOME 可用空间: %.2f GiB' % (shutil.disk_usage(HOME).free/2**30))
+    for cmd in ('git','curl','pkg'):
+        print(cmd, shutil.which(cmd) or '未找到')
+    print('PyTorch / NumPy 运算测试（临时进程，可能短暂占用内存）')
+    if busy():
+        print('AI 已运行，为避免额外内存占用，请先停止再做运算测试。')
+    else:
+        subprocess.run([sys.executable,'-c','import pyexpat,torch,numpy; print(pyexpat.EXPAT_VERSION, torch.__version__, numpy.__version__); print(torch.rand(2,3))'])
+    status()
+
+def status():
+    relays = relay_pids()
+    backends = backend_pids(relays)
+    if relays:
+        print('自动待机 PID:', ', '.join(map(str, relays)))
+        print('47800:', '监听中' if listening(47800) else '未监听')
+        print('推理进程:', ', '.join(map(str, backends)) if backends else '未检测到（待机或尚未启动）')
+    else:
+        print('未检测到自动待机服务。')
+        if listening(47800):
+            print('47800 有其他服务监听，可能是旧版 spire-ai。')
+    print('内部端口 47801:', '监听中' if listening(47801) else '未监听')
+    count = sum((ROOT / 'models' / n).is_file() and (ROOT / 'models' / n).stat().st_size > 0 for n in MODELS)
+    print(f'v2.2 模型文件：{count}/6（状态页仅计数；安装/下载时校验哈希）')
+    if LOG.exists():
+        print('\n最近后台日志：')
+        with LOG.open('rb') as fp:
+            fp.seek(max(0, LOG.stat().st_size - 4096))
+            print('\n'.join(fp.read().decode(errors='replace').splitlines()[-10:]))
+
+
+def memory():
+    relays = relay_pids()
+    backends = backend_pids(relays)
+    if not relays:
+        print('未检测到自动待机服务。')
+        return
+    totals = {'RSS': 0, 'PSS': 0}
+    known = {'RSS': 0, 'PSS': 0}
+    for pid in relays + backends:
+        values = {}
+        for filename, key, label in [('status', 'VmRSS:', 'RSS'), ('smaps_rollup', 'Pss:', 'PSS')]:
+            try:
+                for line in Path(f'/proc/{pid}/{filename}').read_text().splitlines():
+                    if line.startswith(key):
+                        values[label] = int(line.split()[1])
+                        break
+            except (OSError, ValueError, IndexError):
+                pass
+        print(f"{'待机代理' if pid in relays else 'AI 推理'} PID {pid}: " + ', '.join(f'{k} {values[k]/1024:.1f} MiB' if k in values else f'{k} 不可读' for k in totals))
+        for k, value in values.items():
+            totals[k] += value
+            known[k] += 1
+    for k in totals:
+        if known[k] == len(relays + backends):
+            print(f'{k} 合计: {totals[k]/1024:.1f} MiB')
+    print('仅统计识别到的 AI 进程；RSS 合计可能重复计算共享内存，PSS 更适合比较。')
+
+
+AUTO_DIR = HOME / '.spire-toolbox'
+AUTO_MODE = AUTO_DIR / 'autostart.mode'
+AUTO_BEGIN = '# BEGIN SPIREBOX_AUTOSTART'
+AUTO_END = '# END SPIREBOX_AUTOSTART'
+AUTO_BLOCK = '''# BEGIN SPIREBOX_AUTOSTART
+# Optional SpireBox hook: interactive Bash only, once per shell.
+if [ -n "${BASH_VERSION:-}" ] && [ -z "${TMUX:-}" ] && [ -z "${SPIREBOX_SESSION_GUARD:-}" ]; then
+    case $- in
+        *i*)
+            SPIREBOX_SESSION_GUARD=1
+            if [ -r "$HOME/.spire-toolbox/autostart.mode" ]; then
+                IFS= read -r _spirebox_mode < "$HOME/.spire-toolbox/autostart.mode"
+                if [ "$_spirebox_mode" = service ] || [ "$_spirebox_mode" = both ]; then
+                    if [ -x "${PREFIX:-}/bin/spire-box" ]; then
+                        "$PREFIX/bin/spire-box" --start
+                    fi
+                fi
+                if [ "$_spirebox_mode" = menu ] || [ "$_spirebox_mode" = both ]; then
+                    if [ -x "${PREFIX:-}/bin/spire-box" ]; then
+                        "$PREFIX/bin/spire-box"
+                    fi
+                fi
+                unset _spirebox_mode
+            fi
+            ;;
+    esac
+fi
+# END SPIREBOX_AUTOSTART
+'''
+
+
+def strip_auto(data):
+    lines = data.splitlines(keepends=True)
+    starts = [i for i, line in enumerate(lines) if line.rstrip(b'\r\n') == AUTO_BEGIN.encode()]
+    ends = [i for i, line in enumerate(lines) if line.rstrip(b'\r\n') == AUTO_END.encode()]
+    if not starts and not ends:
+        return data
+    if len(starts) != 1 or len(ends) != 1 or starts[0] >= ends[0]:
+        raise ValueError('自启标记不完整，为保护原配置已取消操作。')
+    return b''.join(lines[:starts[0]] + lines[ends[0]+1:])
+
+
+def auto_mode():
+    try:
+        return AUTO_MODE.read_text().strip()
+    except FileNotFoundError:
+        return 'off'
+
+
+def set_auto(mode):
+    if mode not in ('menu', 'service', 'both', 'off'):
+        raise ValueError('无效自启模式')
+    AUTO_DIR.mkdir(mode=0o700, exist_ok=True)
+    profiles = [HOME / n for n in ('.bash_profile', '.bash_login', '.profile')]
+    login = next((p for p in profiles if p.is_file()), profiles[0])
+    rc = HOME / '.bashrc'
+    targets = [rc, login]
+    changes = []
+    for p in dict.fromkeys([rc] + profiles):
+        if not p.exists() and not (mode != 'off' and p in targets):
+            continue
+        if p.is_symlink() or (p.exists() and not p.is_file()):
+            raise ValueError(f'{p.name} 不是普通文件，未修改配置。')
+        before = p.read_bytes() if p.exists() else b''
+        after = strip_auto(before)
+        if mode != 'off' and p in targets:
+            after = AUTO_BLOCK.encode() + after
+        if before != after:
+            changes.append((p, before, after, p.exists()))
+    stamp = str(time.time_ns())
+    backups = AUTO_DIR / 'autostart-backups' / stamp
+    if changes:
+        backups.mkdir(mode=0o700, parents=True)
+        for p, before, after, existed in changes:
+            if existed:
+                (backups / p.name).write_bytes(before)
+        print('原配置备份目录:', backups)
+    if mode == 'off':
+        AUTO_MODE.unlink(missing_ok=True)
+    for p, before, after, existed in changes:
+        if not after and not existed:
+            continue
+        tmp = p.with_name(p.name + '.spirebox-' + stamp)
+        try:
+            with tmp.open('xb') as f:
+                f.write(after)
+            os.chmod(tmp, (p.stat().st_mode & 0o777) if existed else 0o600)
+            os.replace(tmp, p)
+        finally:
+            tmp.unlink(missing_ok=True)
+    if mode != 'off':
+        tmp = AUTO_DIR / ('autostart.mode.' + stamp)
+        tmp.write_text(mode + '\n')
+        os.replace(tmp, AUTO_MODE)
+    print('自启设置已保存，下次新建 Termux 终端会话生效。')
+    print('本操作不会启动或停止当前 AI 服务，也不会修改酒馆自启标记。')
+
+
+def autostart():
+    names = {'off': '关闭', 'menu': '仅菜单', 'service': '仅 AI 待机', 'both': '菜单 + AI 待机'}
+    print('当前自启模式:', names.get(auto_mode(), '未知'))
+    print('1. 打开 Termux 自动进入 SpireBox 菜单')
+    print('2. 打开 Termux 自动启动 AI 待机（不弹出菜单）')
+    print('3. 两者都开启')
+    print('4. 关闭 SpireBox 自启')
+    print('0. 返回')
+    choice = input('请选择 [0-4]：').strip()
+    mode = {'1': 'menu', '2': 'service', '3': 'both', '4': 'off'}.get(choice)
+    if not mode:
+        return
+    if mode != 'off' and not (Path(os.environ.get('PREFIX', '/nonexistent')) / 'bin/spire-box').is_file():
+        print('未安装 spire-box 命令，无法设置自启。')
+        return
+    if mode in ('menu', 'both'):
+        rc = HOME / '.bashrc'
+        if rc.is_file() and b'BEGIN ANGLER_TOOLBOX_AUTOSTART' in rc.read_bytes():
+            print('检测到酒馆自启：两套菜单会依次出现，建议已有酒馆的用户选择 2。')
+            if input('仍然启用？[y/N] ').strip().lower() != 'y':
+                return
+    set_auto(mode)
+
+if __name__ == '__main__':
+    actions = {'start': start, 'stop': stop, 'download': download, 'status': status, 'memory': memory, 'install': install_project, 'mod': mod_download, 'doctor': doctor, 'autostart': autostart}
+    if len(sys.argv) != 2 or sys.argv[1] not in actions:
+        sys.exit('用法: start / stop / download / status / memory')
+    try:
+        with (STATE / 'control.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            actions[sys.argv[1]]()
+    except BlockingIOError:
+        print('另一个 AI 管理操作正在执行。')
+        sys.exit(1)
+    except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
+        print(f'操作失败: {exc}')
+        sys.exit(1)
+    except KeyboardInterrupt:
+        print('\n操作已取消。')
+
+SPIRE_MANAGER_EOF
+mv "$BOX/manager.py.tmp.$$" "$BOX/manager.py" || exit 1
+if [ ! -e "$HOME/spire_idle.py" ]; then
+cat > "$BOX/relay.py.tmp.$$" <<'SPIRE_RELAY_EOF'
+#!/usr/bin/env python3
+"""Local, on-demand SpireAdvisor TCP relay. No third-party imports."""
+import asyncio
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path.home() / 'spire-advisor'
+HOST = '127.0.0.1'
+PORT, BACKEND = 47800, 47801
+IDLE = 60
+
+class Relay:
+    def __init__(self, command, idle=IDLE, backend=BACKEND):
+        self.command, self.idle, self.backend = command, idle, backend
+        self.proc = None
+        self.lock = asyncio.Lock()
+        self.timer = None
+        self.clients = set()
+        self.closed = False
+
+    def touch(self):
+        if self.closed:
+            return
+        if self.timer:
+            self.timer.cancel()
+        self.timer = asyncio.get_running_loop().call_later(self.idle, self.expire)
+
+    def expire(self):
+        self.timer = None
+        asyncio.create_task(self.sleep())
+
+    async def sleep(self, force=False):
+        async with self.lock:
+            # A new message may have reset the timer while we waited for the lock.
+            if not force and self.timer is not None:
+                return
+            for writer in tuple(self.clients):
+                writer.close()
+            p = self.proc
+            self.proc = None
+            if p and p.returncode is None:
+                try:
+                    p.terminate()
+                except ProcessLookupError:
+                    pass
+                try:
+                    await asyncio.wait_for(p.wait(), 5)
+                except asyncio.TimeoutError:
+                    p.kill()
+                    await p.wait()
+                print('[休眠] 推理进程已退出，等待游戏连接', flush=True)
+
+    async def connect_backend(self):
+        async with self.lock:
+            if self.closed:
+                raise OSError('relay closed')
+            if self.proc is None or self.proc.returncode is not None:
+                print('[唤醒] 正在加载 PyTorch 和模型...', flush=True)
+                env = dict(os.environ, OMP_NUM_THREADS='2', OPENBLAS_NUM_THREADS='2')
+                # Do not attach to an unrelated process on the private port.
+                try:
+                    _, w = await asyncio.open_connection(HOST, self.backend)
+                except OSError:
+                    pass
+                else:
+                    w.close()
+                    await w.wait_closed()
+                    raise OSError(f'内部端口 {self.backend} 已被占用')
+                self.proc = await asyncio.create_subprocess_exec(*self.command, env=env)
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + 15
+            while loop.time() < deadline:
+                if self.proc.returncode is not None:
+                    raise OSError(f'推理进程已退出: {self.proc.returncode}')
+                try:
+                    pair = await asyncio.open_connection(HOST, self.backend)
+                    self.touch()
+                    return pair
+                except OSError:
+                    await asyncio.sleep(0.1)
+            raise OSError('推理服务启动超时')
+
+    async def handle(self, reader, writer):
+        self.clients.add(writer)
+        upstream = None
+        tasks = []
+        try:
+            # A bare TCP probe does not load torch; wait for real client data.
+            first = await asyncio.wait_for(reader.read(65536), self.idle)
+            if not first:
+                return
+            self.touch()
+            remote, upstream = await self.connect_backend()
+            upstream.write(first)
+            await upstream.drain()
+            async def copy(src, dst):
+                while data := await src.read(65536):
+                    self.touch()
+                    dst.write(data)
+                    await dst.drain()
+            tasks = [asyncio.create_task(copy(reader, upstream)),
+                     asyncio.create_task(copy(remote, writer))]
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        except (OSError, asyncio.TimeoutError) as e:
+            if str(e):
+                print('[连接]', e, flush=True)
+        finally:
+            for t in tasks:
+                t.cancel()
+            if tasks:
+                await asyncio.gather(*tasks, return_exceptions=True)
+            self.clients.discard(writer)
+            for w in (writer, upstream):
+                if w is not None:
+                    w.close()
+                    try:
+                        await w.wait_closed()
+                    except OSError:
+                        pass
+
+    async def close(self):
+        self.closed = True
+        if self.timer:
+            self.timer.cancel()
+            self.timer = None
+        await self.sleep(force=True)
+
+async def main():
+    os.chdir(ROOT)
+    cmd = [sys.executable, '-B', 'server/advisor_server.py', '--host', HOST,
+           '--port', str(BACKEND), '--device', 'cpu', '--models-dir', 'models',
+           '--vocab-dir', 'vocab', '--parent-pid', str(os.getpid())]
+    relay = Relay(cmd)
+    server = await asyncio.start_server(relay.handle, HOST, PORT)
+    print(f'[待机] {HOST}:{PORT} | 空闲 {IDLE} 秒自动关闭推理进程', flush=True)
+    try:
+        async with server:
+            await server.serve_forever()
+    finally:
+        await relay.close()
+
+if __name__ == '__main__':
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print('\n已停止自动待机服务')
+
+SPIRE_RELAY_EOF
+  mv "$BOX/relay.py.tmp.$$" "$HOME/spire_idle.py" || exit 1
+fi
+run() {
+  if ! command -v python >/dev/null; then echo '请先选择 1 安装环境。'; return 1; fi
+  python -B "$BOX/manager.py" "$1"
+}
+install_all() {
+  echo '将安装缺少的 Termux 依赖、v1.7.4 服务端、六个 v2.2 模型和 MOD ZIP。'
+  echo '全角色约 500 MiB，建议预留至少 2 GiB。网络需能访问 GitHub。'
+  echo '已有酒馆等项目请先备份并关闭正在运行的服务；Termux 软件包升级可能影响其他项目。'
+  read -r -p '确认继续？[y/N] ' answer
+  case "$answer" in y|Y) ;; *) return 0;; esac
+  if command -v python >/dev/null; then
+    # Check ports without sending game protocol bytes (won't load torch).
+    python -c 'import socket,sys; socks=[socket.socket() for _ in range(2)]; [s.settimeout(.3) for s in socks]; sys.exit(any(s.connect_ex(("127.0.0.1",p))==0 for s,p in zip(socks,(47800,47801))))' || { echo 'AI 端口已占用或检测失败，请先停止服务。'; return 1; }
+  fi
+  local missing=0 p
+  for p in python python-pip git curl python-numpy python-torch; do
+    dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q '^install ok installed$' || missing=1
+  done
+  if [ "$missing" = 0 ] && python -c 'import pyexpat,torch,numpy; print(torch.rand(2,3))'; then
+    echo '复用已验证的 Python 环境，不更新软件包。'
+  else
+    if [ "$missing" = 1 ] || ! python -c 'import pyexpat' >/dev/null 2>&1; then
+      echo '需要同步 Termux 软件包版本。请阅读升级清单后确认。'
+      pkg update && pkg upgrade && pkg install python python-pip git curl python-numpy python-torch || return 1
+    fi
+    python -m pip install --progress-bar off typing_extensions sympy networkx jinja2 fsspec filelock setuptools || return 1
+    python -c 'import pyexpat,torch,numpy; print(torch.__version__); print(torch.rand(2,3))' || return 1
+  fi
+  run install
+}
+if [ "${1:-}" = --start ]; then
+  run start
+  exit $?
+fi
+while true; do
+  clear 2>/dev/null || true
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '           v1.1 公测版' '══════════════════════════════════'
+  printf '%s\n' '游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
+  printf '\033[1;33m%s\033[0m\n' '【 部署 】'
+  printf '%s\n' ' 1. 一键安装（环境 + 六角色 + MOD）' ' 4. 补齐 / 校验全部角色模型' ' 7. 单独下载游戏 MOD ZIP' ''
+  printf '\033[1;32m%s\033[0m\n' '【 AI 服务 】'
+  printf '%s\n' ' 2. 一键启动（后台自动待机）' ' 3. 一键停止' ' 5. 查看运行状态与日志' ' 6. 查看 AI 内存占用' ' 8. 环境诊断' '' ' 9. 安装 / 使用说明' '10. 自启动设置' ' 0. 退出菜单（不停止 AI）' '══════════════════════════════════'
+  read -r -p '请输入选项 [0-10]：' n || exit 0
+  case "$n" in
+    1) install_all;; 2) run start;; 3) run stop;; 4) run download;; 5) run status;; 6) run memory;; 7) run mod;; 8) run doctor;; 10) run autostart;;
+    9) printf '%s\n' '首次：选择 1，完成后手动导入 MOD ZIP。' '启动器：https://github.com/ModinMobileSTS/Sts2MobileLauncher' 'MOD：https://github.com/YuuLuo/spire-advisor/releases/tag/v1.7.4' '模型：https://github.com/YuuLuo/spirenet/releases/tag/v2.2' '游戏必须使用键鼠模式；先启动 AI，再开游戏。' '后续输入 spire-box 打开菜单，选 2 启动，选 3 停止。' '后台被 Android 清理或手机重启后需重新启动；选 10 可设置新终端自启。' '默认不修改启动配置；选 10 时仅添加独立自启块。不自动申请唤醒锁。' '游戏配置如有需要：127.0.0.1:47800，auto_manage_server=false。' '仅支持合法拥有的游戏；请自行在启动器导入。';;
+    0) exit 0;; *) echo '无效选项';;
+  esac
+  read -r -p '按回车继续…' ignored || exit 0
+done
