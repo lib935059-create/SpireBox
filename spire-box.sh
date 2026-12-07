@@ -411,6 +411,7 @@ def install_project():
         finally:
             if tmp.exists():
                 shutil.rmtree(tmp)
+    subprocess.run([sys.executable,'-B','server/advisor_server.py','--help'],cwd=ROOT,check=True,timeout=60)
     print('基础运行环境安装完成。请选择 2、3 或 4 安装模型，11 下载 MOD。')
 
 def doctor():
@@ -1076,10 +1077,10 @@ install_env() {
   for p in python python-pip git curl python-numpy python-torch; do
     dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q '^install ok installed$' || missing=1
   done
-  if [ "$missing" = 0 ] && python -c 'import pyexpat,torch,numpy; print(torch.rand(2,3))'; then
+  if [ "$missing" = 0 ] && curl --version >/dev/null 2>&1 && python -c 'import pyexpat,torch,numpy; print(torch.rand(2,3))'; then
     echo '复用已验证的 Python 环境，不更新软件包。'
   else
-    if [ "$missing" = 1 ] || ! python -c 'import pyexpat' >/dev/null 2>&1; then
+    if [ "$missing" = 1 ] || ! curl --version >/dev/null 2>&1 || ! python -c 'import pyexpat' >/dev/null 2>&1; then
       echo '需要同步 Termux 软件包版本。请阅读升级清单后确认。'
       echo '若提示配置文件 Y/I/N/O/D/Z，程序正在等待输入，不是卡住。新环境未自定义配置可选 Y；旧环境请先检查差异。'
       apt update && apt full-upgrade && apt install python python-pip git curl python-numpy python-torch || return 1
@@ -1087,6 +1088,7 @@ install_env() {
     python -m pip install --progress-bar off typing_extensions sympy networkx jinja2 fsspec filelock setuptools || return 1
     python -c 'import pyexpat,torch,numpy; print(torch.__version__); print(torch.rand(2,3))' || return 1
   fi
+  curl --version >/dev/null || { echo 'curl 仍无法运行，请查看 README 排障。'; return 1; }
   run install
 }
 if [ "${1:-}" = --start ]; then
