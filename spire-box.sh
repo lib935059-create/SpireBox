@@ -602,7 +602,7 @@ import json
 import re
 import tempfile
 
-BOX_VERSION = '1.3.0-beta'
+BOX_VERSION = '1.3.1-beta'
 BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
 CATALOG_URL = BOX_URL + 'compatibility.json'
 BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
@@ -885,10 +885,175 @@ def update_settings():
         AUTO_CHECK.unlink(missing_ok=True)
         print('已关闭自动检查。')
 
+def safe_local_path(path):
+    # Never traverse a symlink from HOME when cleaning user data.
+    try:
+        rel=path.relative_to(HOME)
+    except ValueError:
+        return False
+    if not rel.parts or '..' in rel.parts:
+        return False
+    p=HOME
+    for component in rel.parts:
+        p=p/component
+        if p.is_symlink():
+            return False
+    return True
+
+def known_weight(name):
+    return bool(re.fullmatch(r'(?:IRONCLAD|SILENT|REGENT|NECROBINDER|DEFECT|FOOL)-[A-Za-z0-9.-]+\.pt(?:\.bad-[0-9]+|\.part)?',name))
+
+def cleanup_candidates(folder, predicate):
+    if not safe_local_path(folder) or not folder.is_dir():
+        return []
+    return sorted(p for p in folder.iterdir() if predicate(p.name) and not p.is_symlink() and p.is_file())
+
+def historic_models():
+    folders=[]
+    for base in sorted(HOME.glob('spire-models-backup*')):
+        if re.fullmatch(r'spire-models-backup(?:-[0-9]+)?',base.name):
+            folders.append(base)
+    for base in sorted(HOME.glob('spire-old-*')):
+        if re.fullmatch(r'spire-old-[0-9]{8}-[0-9]{6}',base.name):
+            folders.append(base/'spire-advisor/models')
+    if safe_local_path(UPDATE_DIR) and UPDATE_DIR.is_dir():
+        for base in sorted(UPDATE_DIR.glob('bundle-*')):
+            if re.fullmatch(r'bundle-[0-9]+',base.name):
+                folders.append(base/'models')
+    paths=[]
+    for folder in folders:
+        paths.extend(cleanup_candidates(folder,known_weight))
+    paths.extend(cleanup_candidates(ROOT/'models',lambda n:known_weight(n) and '.pt.bad-' in n))
+    return sorted(set(paths))
+
+def confirm_delete(paths):
+    paths=sorted(set(paths))
+    if not paths:
+        print('没有符合条件的文件。')
+        return False
+    total=0
+    print('以下文件将被永久删除：')
+    for p in paths:
+        size=p.stat().st_size
+        total+=size
+        print(f'  {p.relative_to(HOME)}  ({size/2**20:.1f} MiB)')
+    print(f'共 {len(paths)} 个文件，文件大小合计约 {total/2**20:.1f} MiB。实际释放空间可能不同。')
+    if input('确认选择？[y/N] ').strip().lower()!='y':
+        print('已取消。')
+        return False
+    if input('再次确认，请输入 DELETE（大写）：').strip()!='DELETE':
+        print('已取消。')
+        return False
+    require_idle()
+    for p in paths:
+        if not safe_local_path(p) or not p.is_file():
+            raise ValueError('文件状态发生变化，停止清理：'+str(p))
+    for p in paths:
+        p.unlink()
+    print(f'已删除 {len(paths)} 个文件。')
+    return True
+
+def owned_launcher(path):
+    if path.is_symlink() or not path.is_file():
+        return False
+    with path.open('rb') as f:
+        return f.readline().startswith(b'#!') and f.readline().rstrip()==b'# SPIRE_ANDROID_TOOLBOX_V1 - independent community helper'
+
+def tree_size(root):
+    total=0
+    for directory,dirs,files in os.walk(root,followlinks=False):
+        for name in files:
+            p=Path(directory)/name
+            if not p.is_symlink() and p.is_file():
+                total+=p.stat().st_size
+    return total
+
+def uninstall_box():
+    require_idle()
+    if not safe_local_path(ROOT) or not safe_local_path(AUTO_DIR) or not safe_local_path(STATE):
+        raise ValueError('目录经过符号链接，拒绝卸载；请手动检查。')
+    launcher=Path(os.environ['PREFIX'])/'bin/spire-box'
+    if launcher.exists() and not owned_launcher(launcher):
+        raise ValueError('spire-box 命令不是可识别的本工具箱，拒绝删除。')
+    if ROOT.exists():
+        if not ROOT.is_dir() or not (ROOT/'server/advisor_server.py').is_file() or not (ROOT/'vocab').is_dir():
+            raise ValueError('服务端目录结构无法识别，拒绝递归删除；请手动检查。')
+        origin=subprocess.run(['git','-C',str(ROOT),'remote','get-url','origin'],capture_output=True,text=True)
+        if origin.returncode or origin.stdout.strip().rstrip('/') not in ('https://github.com/YuuLuo/spire-advisor.git','https://github.com/YuuLuo/spire-advisor'):
+            raise ValueError('无法验证服务端 Git 来源，拒绝递归删除；可先使用模型删除功能。')
+    files=[]
+    for p in (HOME/'spire-box.sh',):
+        if safe_local_path(p) and owned_launcher(p):
+            files.append(p)
+    if safe_local_path(IDLE) and IDLE.is_file():
+        with IDLE.open('rb') as f:
+            f.readline()
+            if f.readline().startswith(b'"""Local, on-demand SpireAdvisor TCP relay.'):
+                files.append(IDLE)
+            else:
+                print('保留无法确认归属的旧待机脚本：',IDLE)
+    for p in (AUTO_DIR/'manager.py',AUTO_CHECK,STATE/'relay.pid',STATE/'relay.log',STATE/'relay.previous.log'):
+        if safe_local_path(p) and p.is_file():
+            files.append(p)
+    print('将永久卸载当前 SpireBox 及其服务端/模型。')
+    print('使用同一 AI 服务的旧工具箱或酒馆 AI 扩展也将无法启动该服务。')
+    total=sum(p.stat().st_size for p in files)
+    if launcher.is_file():
+        files.append(launcher)
+        total+=launcher.stat().st_size
+    if ROOT.is_dir():
+        total+=tree_size(ROOT)
+        print('  整个服务端目录：',ROOT)
+    for p in files:
+        print('  文件：',p)
+    print(f'文件大小合计约 {total/2**20:.1f} MiB。')
+    print('只移除本工具箱自启标记；保留酒馆、共享 Python/PyTorch、游戏 MOD、Download 和历史备份。')
+    print('如已安装双工具箱切换器，其菜单仍保留；可自行关闭或重新安装 SpireBox。')
+    if input('确认卸载？[y/N] ').strip().lower()!='y' or input('再次确认，输入 UNINSTALL（大写）：').strip()!='UNINSTALL':
+        print('已取消。')
+        return
+    require_idle()
+    set_auto('off')
+    if ROOT.is_dir():
+        shutil.rmtree(ROOT)
+    for p in files:
+        p.unlink(missing_ok=True)
+    print('已卸载当前工具箱及服务端；历史备份和其他项目未删除。')
+    print('如需再次安装，请从 GitHub 获取脚本。')
+    sys.exit(20)
+
+def cleanup_menu():
+    print('【卸载与清理管理】')
+    print('1. 删除指定角色模型')
+    print('2. 删除全部六角色模型')
+    print('3. 清理未完成的模型下载文件')
+    print('4. 清理历史模型备份（影响对应备份的回退）')
+    print('5. 卸载 SpireBox 及 AI 服务端')
+    print('0. 返回主菜单')
+    choice=input('请选择 [0-5]：').strip()
+    if choice not in ('1','2','3','4','5'):
+        return
+    require_idle()
+    folder=ROOT/'models'
+    if choice=='1':
+        names=selected_models()
+        if names:
+            confirm_delete(cleanup_candidates(folder,lambda n:n in names))
+    elif choice=='2':
+        confirm_delete(cleanup_candidates(folder,lambda n:n in MODELS))
+    elif choice=='3':
+        confirm_delete(cleanup_candidates(folder,lambda n:known_weight(n) and n.endswith('.pt.part')))
+    elif choice=='4':
+        print('仅清理已识别的历史角色权重和坏文件备份；保留目录、配置与源码。')
+        print('清理后旧环境回退可能需要重新下载模型。')
+        confirm_delete(historic_models())
+    else:
+        uninstall_box()
+
 select_bundle(current_bundle())
 
 if __name__ == '__main__':
-    actions = {'start': start, 'stop': stop, 'download': download, 'download-custom': lambda: download(True), 'import-models': import_models, 'model-status': model_status, 'model-verify': lambda: model_status(True), 'status': status, 'memory': memory, 'install': install_project, 'mod': mod_download, 'doctor': doctor, 'autostart': autostart, 'updates': check_updates, 'quick-check': lambda: check_updates(True), 'bundle-update': bundle_update, 'self-update': toolbox_update, 'rollback': rollback_update, 'update-settings': update_settings}
+    actions = {'start': start, 'stop': stop, 'download': download, 'download-custom': lambda: download(True), 'import-models': import_models, 'model-status': model_status, 'model-verify': lambda: model_status(True), 'status': status, 'memory': memory, 'install': install_project, 'mod': mod_download, 'doctor': doctor, 'autostart': autostart, 'updates': check_updates, 'quick-check': lambda: check_updates(True), 'bundle-update': bundle_update, 'self-update': toolbox_update, 'rollback': rollback_update, 'update-settings': update_settings, 'cleanup': cleanup_menu}
     if len(sys.argv) != 2 or sys.argv[1] not in actions:
         sys.exit('用法: start / stop / download / status / memory')
     try:
@@ -1101,7 +1266,7 @@ if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
 fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.0 公测版' '══════════════════════════════════'
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.1 公测版' '══════════════════════════════════'
   printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
   printf '\033[1;32m%s\033[0m\n' '【 基础安装 】'
   printf '%s\n' ' 1. 一键安装基础运行环境（首次必选）' ' 2. 在线安装全部六角色（完整安装）' ' 3. 在线安装自选角色（按需安装）' ' 4. 网盘离线模型包导入（网速慢时选）' ''
@@ -1110,10 +1275,10 @@ while true; do
   printf '\033[1;36m%s\033[0m\n' '【 模型与工具 】'
   printf '%s\n' ' 9. 角色安装状态' '10. 模型完整性校验' '11. 单独下载 MOD' '12. 环境诊断' '13. 安装使用教程' '14. 自启动设置' ''
   printf '\033[1;33m%s\033[0m\n' '【 版本管理 】'
-  printf '%s\n' '15. 检查上游更新' '16. 成套兼容更新' '17. 更新 SpireBox' '18. 历史版本回退' '19. 自动检查更新设置' '' ' 0. 退出菜单（不停止 AI）' '══════════════════════════════════'
-  read -r -p '请输入选项 [0-19]：' n || exit 0
+  printf '%s\n' '15. 检查上游更新' '16. 成套兼容更新' '17. 更新 SpireBox' '18. 历史版本回退' '19. 自动检查更新设置' '' '【 卸载与清理 】' '20. 卸载与清理管理' '' ' 0. 退出菜单（不停止 AI）' '══════════════════════════════════'
+  read -r -p '请输入选项 [0-20]：' n || exit 0
   case "$n" in
-    1) install_env;; 2) run download;; 3) run download-custom;; 4) run import-models;; 5) run start;; 6) run stop;; 7) run status;; 8) run memory;; 9) run model-status;; 10) run model-verify;; 11) run mod;; 12) run doctor;; 14) run autostart;; 15) run updates;; 16) run bundle-update;; 17) run self-update;; 18) run rollback;; 19) run update-settings;;
+    1) install_env;; 2) run download;; 3) run download-custom;; 4) run import-models;; 5) run start;; 6) run stop;; 7) run status;; 8) run memory;; 9) run model-status;; 10) run model-verify;; 11) run mod;; 12) run doctor;; 14) run autostart;; 15) run updates;; 16) run bundle-update;; 17) run self-update;; 18) run rollback;; 19) run update-settings;; 20) run cleanup; code=$?; if [ "$code" = 20 ]; then exit 0; fi;;
     13) printf '%s\n' '首次：先选 1 安装环境，再选 2/3/4 安装模型，然后选 11 下载 MOD。' '网盘下载专区：https://github.com/lib935059-create/SpireBox#离线模型下载专区' '启动器：https://github.com/ModinMobileSTS/Sts2MobileLauncher' 'MOD：https://github.com/YuuLuo/spire-advisor/releases/tag/v1.7.4' '模型：https://github.com/YuuLuo/spirenet/releases/tag/v2.2' '游戏必须使用键鼠模式；先选 5 启动 AI，再开游戏。只玩已安装模型对应的角色。' '后续输入 spire-box 打开菜单，选 5 启动，选 6 停止。' '后台被 Android 清理或手机重启后需重新启动；选 14 可设置新终端自启。' '默认不修改启动配置；不自动申请唤醒锁。' '游戏配置如有需要：127.0.0.1:47800，auto_manage_server=false。' '仅支持合法拥有的游戏；请自行在启动器导入。';;
     0) exit 0;; *) echo '无效选项';;
   esac
