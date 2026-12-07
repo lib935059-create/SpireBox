@@ -269,12 +269,12 @@ def install_project():
             raise ValueError('已有项目目录不完整；为保护旧文件，不自动覆盖。')
         print('复用已有项目，不执行 git reset / pull。')
         tag = subprocess.run(['git','-C',str(ROOT),'describe','--tags','--exact-match'],capture_output=True,text=True)
-        if tag.stdout.strip() != 'v1.7.4':
-            print('现有源码不是可确认的 v1.7.4 标签；请自行确认兼容性。')
+        if tag.stdout.strip() != current_bundle()['advisor']:
+            print('现有源码不是可确认的目标标签；请自行确认兼容性。')
     else:
         tmp = HOME / ('.spire-clone-' + str(time.time_ns()))
         try:
-            subprocess.run(['git','clone','--depth','1','--branch','v1.7.4','https://github.com/YuuLuo/spire-advisor.git',str(tmp)],check=True)
+            subprocess.run(['git','clone','--depth','1','--branch',current_bundle()['advisor'],'https://github.com/YuuLuo/spire-advisor.git',str(tmp)],check=True)
             if not (tmp / 'server/advisor_server.py').is_file() or not (tmp / 'vocab').is_dir():
                 raise ValueError('源码结构不完整。')
             tmp.rename(ROOT)
@@ -310,7 +310,7 @@ def status():
             print('47800 有其他服务监听，可能是旧版 spire-ai。')
     print('内部端口 47801:', '监听中' if listening(47801) else '未监听')
     count = sum((ROOT / 'models' / n).is_file() and (ROOT / 'models' / n).stat().st_size > 0 for n in MODELS)
-    print(f'v2.2 模型文件：{count}/6（状态页仅计数；安装/下载时校验哈希）')
+    print(f"{current_bundle()['model']} 模型文件：{count}/6（状态页仅计数；安装/下载时校验哈希）")
     if LOG.exists():
         print('\n最近后台日志：')
         with LOG.open('rb') as fp:
@@ -467,8 +467,285 @@ def autostart():
                 return
     set_auto(mode)
 
+
+# Version management: upstream discovery is independent of the reviewed catalog.
+import json
+import re
+import tempfile
+
+BOX_VERSION = '1.2.0-beta'
+BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
+CATALOG_URL = BOX_URL + 'compatibility.json'
+BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
+            'mod_file':MOD_NAME,'models':[{'name':n,'sha256':h} for n,h in zip(MODELS,HASHES)]}
+ACTIVE_FILE = '.spirebox-bundle.json'
+UPDATE_DIR = HOME / '.spire-toolbox' / 'update-backups'
+AUTO_CHECK = HOME / '.spire-toolbox' / 'update-check.enabled'
+TAG_RE = re.compile(r'v[0-9]+(?:\.[0-9]+){1,3}\Z')
+CHARACTERS = {'IRONCLAD','SILENT','REGENT','NECROBINDER','DEFECT','FOOL'}
+
+def version_key(tag):
+    return tuple(int(x) for x in tag.lstrip('v').split('.'))
+
+def validate_bundle(b):
+    if not isinstance(b,dict) or b.get('schema') != 1:
+        raise ValueError('不支持的兼容清单格式。')
+    for k in ('game','advisor','model'):
+        if not isinstance(b.get(k),str) or not TAG_RE.fullmatch(b[k]):
+            raise ValueError('清单版本格式错误：'+k)
+    if b.get('mod_file') != f"SpireAdvisor-{b['advisor']}-STS2-{b['game']}.zip":
+        raise ValueError('MOD 文件名与目标版本不匹配。')
+    rows = b.get('models')
+    if not isinstance(rows,list) or len(rows)!=6 or any(not isinstance(x,dict) for x in rows):
+        raise ValueError('清单必须列出六角色模型及哈希。')
+    seen = set()
+    for row in rows:
+        n,h = row.get('name'),row.get('sha256')
+        if not isinstance(n,str) or not re.fullmatch(r'[A-Z]+-[A-Za-z0-9.-]+\.pt',n) or not isinstance(h,str) or not re.fullmatch(r'[a-f0-9]{64}',h):
+            raise ValueError('模型文件名或 SHA-256 格式错误。')
+        ch = n.split('-',1)[0]
+        if ch not in CHARACTERS or ch in seen:
+            raise ValueError('角色重复或未知。')
+        seen.add(ch)
+    return b
+
+def current_bundle(root=ROOT):
+    p = root / ACTIVE_FILE
+    return validate_bundle(json.loads(p.read_text())) if p.is_file() else BASELINE
+
+def select_bundle(b):
+    global MODELS,HASHES,BASE,MOD_NAME,MOD_URL
+    MODELS = tuple(x['name'] for x in b['models'])
+    HASHES = tuple(x['sha256'] for x in b['models'])
+    BASE = 'https://github.com/YuuLuo/spirenet/releases/download/'+b['model']+'/'
+    MOD_NAME = b['mod_file']
+    MOD_URL = 'https://github.com/YuuLuo/spire-advisor/releases/download/'+b['advisor']+'/'+MOD_NAME
+
+def remote_json(url, timeout=12):
+    res = subprocess.run(['curl','-fsSL','--connect-timeout','5','--max-time',str(timeout),url],
+                         capture_output=True,check=True)
+    return json.loads(res.stdout)
+
+def reviewed_catalog():
+    data = remote_json(CATALOG_URL)
+    if not isinstance(data,dict) or data.get('schema')!=1 or not isinstance(data.get('bundles'),list):
+        raise ValueError('远程兼容清单格式不正确。')
+    return [validate_bundle(b) for b in data['bundles']]
+
+def release_tag(project, timeout=7):
+    try:
+        data=remote_json('https://api.github.com/repos/YuuLuo/'+project+'/releases/latest',timeout)
+        return data.get('tag_name','未知') if isinstance(data,dict) else '未知'
+    except (OSError,ValueError,subprocess.CalledProcessError):
+        return '查询失败（网络或 API 限制）'
+
+def check_updates(quiet=False):
+    active=current_bundle()
+    print(f"当前组合：游戏 {active['game']} / MOD {active['advisor']} / 模型 {active['model']}")
+    for key,project in [('advisor','spire-advisor'),('model','spirenet')]:
+        tag=release_tag(project,4 if quiet else 10)
+        newer = isinstance(tag,str) and TAG_RE.fullmatch(tag) and version_key(tag)>version_key(active[key])
+        print(f'{project}: {tag}'+('（发现新版，需核对兼容清单）' if newer else ''))
+    if quiet:
+        return
+    catalog=reviewed_catalog()
+    print('已登记兼容组合：')
+    for b in catalog:
+        print(f"  游戏 {b['game']} / MOD {b['advisor']} / 模型 {b['model']}")
+    print('未登记的新版本仅提示；选择 12 安装已登记组合，避免协议或词表错配。')
+
+def fetch_asset(url, dest):
+    part=dest.with_name(dest.name+'.part')
+    subprocess.run(['curl','-fL','--retry','3','--connect-timeout','20',url,'-o',str(part)],check=True)
+    return part
+
+def export_mod(root,b):
+    archive=root / '.spirebox-mod.zip'
+    folder=HOME/'storage/downloads'
+    if not folder.is_dir() or not os.access(folder,os.W_OK):
+        folder=STATE
+    dest=folder/b['mod_file']
+    part=dest.with_name(dest.name+'.part')
+    shutil.copyfile(archive,part)
+    part.replace(dest)
+    print('请手动导入对应 MOD（旧 MOD 先禁用）：',dest)
+    if folder==STATE:
+        print('如需导入，请授权 termux-setup-storage 后复制到 Download。')
+
+def bundle_update():
+    require_idle()
+    catalog=reviewed_catalog()
+    game=input('请输入启动器中实际游戏版本（如 v0.114.0）：').strip()
+    if not game.startswith('v'):
+        game='v'+game
+    matches=[b for b in catalog if b['game']==game]
+    if not matches:
+        print('没有登记该游戏版本的兼容组合；保留现有环境。')
+        return
+    matches.sort(key=lambda b:(version_key(b['advisor']),version_key(b['model'])),reverse=True)
+    b=matches[0]
+    print(f"目标：游戏 {b['game']} / MOD {b['advisor']} / 模型 {b['model']}")
+    if ROOT.exists() and b==current_bundle() and all((ROOT/'models'/x['name']).is_file() for x in b['models']):
+        print('已是该组合；如需修复权重选 4，下载 MOD 选 7。')
+        return
+    print('请完全退出游戏。将创建独立新目录并保留旧版，需额外存储空间。')
+    if input('确认成套下载更新？[y/N] ').strip().lower()!='y':
+        return
+    UPDATE_DIR.mkdir(parents=True,exist_ok=True)
+    stamp=str(time.time_ns())
+    stage=HOME/('.spire-update-'+stamp)
+    backup=UPDATE_DIR/('bundle-'+stamp)
+    try:
+        subprocess.run(['git','clone','--depth','1','--branch',b['advisor'],'https://github.com/YuuLuo/spire-advisor.git',str(stage)],check=True)
+        if not (stage/'server/advisor_server.py').is_file() or not (stage/'vocab').is_dir():
+            raise ValueError('新版源码结构变化，未启用。')
+        (stage/'models').mkdir(exist_ok=True)
+        for row in b['models']:
+            n,h=row['name'],row['sha256']
+            dest=stage/'models'/n
+            old=ROOT/'models'/n
+            if old.is_file() and sha256(old)==h:
+                shutil.copy2(old,dest)
+            else:
+                part=fetch_asset('https://github.com/YuuLuo/spirenet/releases/download/'+b['model']+'/'+n,dest)
+                if sha256(part)!=h:
+                    raise ValueError('模型 SHA-256 不匹配：'+n)
+                part.replace(dest)
+            if sha256(dest)!=h:
+                raise ValueError('模型校验失败：'+n)
+        archive=stage/'.spirebox-mod.zip'
+        part=fetch_asset('https://github.com/YuuLuo/spire-advisor/releases/download/'+b['advisor']+'/'+b['mod_file'],archive)
+        with zipfile.ZipFile(part) as z:
+            if not z.namelist() or z.testzip() is not None:
+                raise ValueError('MOD ZIP 完整性检查失败。')
+        part.replace(archive)
+        subprocess.run([sys.executable,'-B','server/advisor_server.py','--help'],cwd=stage,check=True,timeout=60)
+        (stage/ACTIVE_FILE).write_text(json.dumps(b,ensure_ascii=False,indent=2))
+        require_idle()
+        had_root=ROOT.exists()
+        if had_root:
+            ROOT.rename(backup)
+        try:
+            stage.rename(ROOT)
+        except BaseException:
+            if had_root and not ROOT.exists():
+                backup.rename(ROOT)
+            raise
+        select_bundle(b)
+        print('服务端及模型已切换，尚需游戏实测。旧目录备份：',backup if had_root else '无')
+        export_mod(ROOT,b)
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
+
+def validate_launcher(path):
+    src=path.read_text()
+    if '# SPIRE_ANDROID_TOOLBOX_V1' not in src or not src.startswith('#!'):
+        raise ValueError('不是有效 SpireBox 脚本。')
+    subprocess.run(['bash','-n',str(path)],check=True)
+    for marker in ('SPIRE_MANAGER_EOF','SPIRE_RELAY_EOF'):
+        matches=re.findall(r"<<'"+marker+r"'\n(.*?)\n"+marker+r"(?:\n|$)",src,re.S)
+        if len(matches)!=1:
+            raise ValueError('脚本内嵌组件格式异常：'+marker)
+        compile(matches[0],marker,'exec')
+    return src
+
+def toolbox_update():
+    require_idle()
+    launcher=Path(os.environ['PREFIX'])/'bin/spire-box'
+    if not launcher.is_file():
+        raise ValueError('未安装 spire-box 命令。')
+    validate_launcher(launcher)
+    UPDATE_DIR.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=HOME,prefix='.spire-self-') as tmp:
+        candidate=Path(tmp)/'spire-box'
+        fetch_asset(BOX_URL+'spire-box.sh',candidate).replace(candidate)
+        src=validate_launcher(candidate)
+        if src==launcher.read_text():
+            print('工具箱已是仓库当前版本。')
+            return
+        if input('已下载并通过语法检查，确认更新工具箱？[y/N] ').strip().lower()!='y':
+            return
+        backup=UPDATE_DIR/('toolbox-'+str(time.time_ns())+'.sh')
+        shutil.copy2(launcher,backup)
+        replace_launcher(candidate,launcher)
+        print('更新完成，退出当前菜单后输入 spire-box 使用新版。备份：',backup)
+
+def replace_launcher(source,launcher):
+    fd,tmp=tempfile.mkstemp(prefix='.spire-box-',dir=launcher.parent)
+    try:
+        with os.fdopen(fd,'wb') as out:
+            out.write(source.read_bytes())
+        os.chmod(tmp,0o700)
+        os.replace(tmp,launcher)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+def rollback_update():
+    require_idle()
+    kind=input('1. 回退服务端和模型  2. 回退工具箱  0. 取消：').strip()
+    if kind not in ('1','2'):
+        return
+    if not UPDATE_DIR.is_dir():
+        print('没有可用版本备份。')
+        return
+    paths=sorted(UPDATE_DIR.glob('bundle-*' if kind=='1' else 'toolbox-*.sh'),reverse=True)
+    paths=[p for p in paths if not p.is_symlink() and (p.is_dir() if kind=='1' else p.is_file())]
+    if not paths:
+        print('没有可用版本备份。')
+        return
+    for i,p in enumerate(paths,1):
+        print(f'{i}. {p.name}')
+    n=input('选择备份编号（回车取消）：').strip()
+    if not n.isdecimal() or not 1<=int(n)<=len(paths):
+        return
+    p=paths[int(n)-1]
+    if input('确认回退？当前版本也会备份。[y/N] ').strip().lower()!='y':
+        return
+    stamp=str(time.time_ns())
+    if kind=='2':
+        launcher=Path(os.environ['PREFIX'])/'bin/spire-box'
+        validate_launcher(p)
+        if launcher.is_file():
+            shutil.copy2(launcher,UPDATE_DIR/('toolbox-'+stamp+'.sh'))
+        replace_launcher(p,launcher)
+        print('已回退工具箱，退出后重新输入 spire-box。')
+        return
+    b=current_bundle(p)
+    if not (p/'server/advisor_server.py').is_file() or not (p/'vocab').is_dir():
+        raise ValueError('备份目录不完整。')
+    dest=UPDATE_DIR/('bundle-'+stamp)
+    had_root=ROOT.exists()
+    if had_root:
+        ROOT.rename(dest)
+    try:
+        p.rename(ROOT)
+    except BaseException:
+        if had_root and not ROOT.exists():
+            dest.rename(ROOT)
+        raise
+    select_bundle(b)
+    print(f"已回退至 {b['advisor']} / {b['model']}；请同步恢复游戏 MOD。")
+    if (ROOT/'.spirebox-mod.zip').is_file():
+        export_mod(ROOT,b)
+    else:
+        print('对应 MOD 下载：',MOD_URL)
+
+def update_settings():
+    print('打开工具箱自动检查更新：','开启' if AUTO_CHECK.is_file() else '关闭')
+    n=input('1. 开启  2. 关闭  0. 返回：').strip()
+    if n=='1':
+        AUTO_CHECK.touch()
+        print('开启：每次进入交互菜单检查上游版本；不自动覆盖。')
+    elif n=='2':
+        AUTO_CHECK.unlink(missing_ok=True)
+        print('已关闭自动检查。')
+
+select_bundle(current_bundle())
+
 if __name__ == '__main__':
-    actions = {'start': start, 'stop': stop, 'download': download, 'status': status, 'memory': memory, 'install': install_project, 'mod': mod_download, 'doctor': doctor, 'autostart': autostart}
+    actions = {'start': start, 'stop': stop, 'download': download, 'status': status, 'memory': memory, 'install': install_project, 'mod': mod_download, 'doctor': doctor, 'autostart': autostart, 'updates': check_updates, 'quick-check': lambda: check_updates(True), 'bundle-update': bundle_update, 'self-update': toolbox_update, 'rollback': rollback_update, 'update-settings': update_settings}
     if len(sys.argv) != 2 or sys.argv[1] not in actions:
         sys.exit('用法: start / stop / download / status / memory')
     try:
@@ -478,7 +755,7 @@ if __name__ == '__main__':
     except BlockingIOError:
         print('另一个 AI 管理操作正在执行。')
         sys.exit(1)
-    except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired, zipfile.BadZipFile) as exc:
         print(f'操作失败: {exc}')
         sys.exit(1)
     except KeyboardInterrupt:
@@ -644,7 +921,7 @@ run() {
   python -B "$BOX/manager.py" "$1"
 }
 install_all() {
-  echo '将安装缺少的 Termux 依赖、v1.7.4 服务端、六个 v2.2 模型和 MOD ZIP。'
+  echo '将安装缺少的 Termux 依赖、当前兼容组合的服务端、六角色模型和 MOD ZIP。'
   echo '全角色约 500 MiB，建议预留至少 2 GiB。网络需能访问 GitHub。'
   echo '已有酒馆等项目请先备份并关闭正在运行的服务；Termux 软件包升级可能影响其他项目。'
   read -r -p '确认继续？[y/N] ' answer
@@ -673,17 +950,21 @@ if [ "${1:-}" = --start ]; then
   run start
   exit $?
 fi
+if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
+  run quick-check
+  read -r -p '按回车进入菜单…' ignored || exit 0
+fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '           v1.1 公测版' '══════════════════════════════════'
-  printf '%s\n' '游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '           v1.2 公测版' '══════════════════════════════════'
+  printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
   printf '\033[1;33m%s\033[0m\n' '【 部署 】'
   printf '%s\n' ' 1. 一键安装（环境 + 六角色 + MOD）' ' 4. 补齐 / 校验全部角色模型' ' 7. 单独下载游戏 MOD ZIP' ''
   printf '\033[1;32m%s\033[0m\n' '【 AI 服务 】'
-  printf '%s\n' ' 2. 一键启动（后台自动待机）' ' 3. 一键停止' ' 5. 查看运行状态与日志' ' 6. 查看 AI 内存占用' ' 8. 环境诊断' '' ' 9. 安装 / 使用说明' '10. 自启动设置' ' 0. 退出菜单（不停止 AI）' '══════════════════════════════════'
-  read -r -p '请输入选项 [0-10]：' n || exit 0
+  printf '%s\n' ' 2. 一键启动（后台自动待机）' ' 3. 一键停止' ' 5. 查看运行状态与日志' ' 6. 查看 AI 内存占用' ' 8. 环境诊断' '' ' 9. 安装 / 使用说明' '10. 自启动设置' '' '【 版本管理 】' '11. 检查上游更新' '12. 成套更新 MOD / 服务端 / 模型' '13. 校验及补齐当前组合模型' '14. 更新 SpireBox' '15. 历史版本回退' '16. 自动检查更新设置' ' 0. 退出菜单（不停止 AI）' '══════════════════════════════════'
+  read -r -p '请输入选项 [0-16]：' n || exit 0
   case "$n" in
-    1) install_all;; 2) run start;; 3) run stop;; 4) run download;; 5) run status;; 6) run memory;; 7) run mod;; 8) run doctor;; 10) run autostart;;
+    1) install_all;; 2) run start;; 3) run stop;; 4) run download;; 5) run status;; 6) run memory;; 7) run mod;; 8) run doctor;; 10) run autostart;; 11) run updates;; 12) run bundle-update;; 13) run download;; 14) run self-update;; 15) run rollback;; 16) run update-settings;;
     9) printf '%s\n' '首次：选择 1，完成后手动导入 MOD ZIP。' '启动器：https://github.com/ModinMobileSTS/Sts2MobileLauncher' 'MOD：https://github.com/YuuLuo/spire-advisor/releases/tag/v1.7.4' '模型：https://github.com/YuuLuo/spirenet/releases/tag/v2.2' '游戏必须使用键鼠模式；先启动 AI，再开游戏。' '后续输入 spire-box 打开菜单，选 2 启动，选 3 停止。' '后台被 Android 清理或手机重启后需重新启动；选 10 可设置新终端自启。' '默认不修改启动配置；选 10 时仅添加独立自启块。不自动申请唤醒锁。' '游戏配置如有需要：127.0.0.1:47800，auto_manage_server=false。' '仅支持合法拥有的游戏；请自行在启动器导入。';;
     0) exit 0;; *) echo '无效选项';;
   esac
