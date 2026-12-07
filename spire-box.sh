@@ -549,6 +549,15 @@ def check_updates(quiet=False):
     if quiet:
         return
     catalog=reviewed_catalog()
+    try:
+        res = subprocess.run(['curl','-fsSL','--connect-timeout','5','--max-time','10',BOX_URL+'spire-box.sh'],capture_output=True,check=True)
+        launcher=Path(os.environ['PREFIX'])/'bin/spire-box'
+        remote=re.search(rb"(?m)^BOX_VERSION = '([^']+)'",res.stdout)
+        label=remote.group(1).decode() if remote else '未标注版本'
+        different=not launcher.is_file() or launcher.read_bytes()!=res.stdout
+        print(f'SpireBox: 本地 {BOX_VERSION} / 仓库 {label}'+('（仓库内容有变化，选 14）' if different else '（一致）'))
+    except (OSError,ValueError,subprocess.CalledProcessError):
+        print('SpireBox 自身版本查询失败。')
     print('已登记兼容组合：')
     for b in catalog:
         print(f"  游戏 {b['game']} / MOD {b['advisor']} / 模型 {b['model']}")
