@@ -1,0 +1,49 @@
+name: SpireBox source checks
+
+on:
+  push:
+    paths:
+      - 'spire-box.sh'
+      - 'compatibility.json'
+      - '.github/workflows/source-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Bash and embedded Python
+        run: |
+          bash -n spire-box.sh
+          python3 - <<'PY'
+          import json, os, re, tempfile
+          from pathlib import Path
+          src = Path("spire-box.sh").read_text()
+          catalog = json.loads(Path("compatibility.json").read_text())
+          parts = {}
+          for marker in ("SPIRE_MANAGER_EOF", "SPIRE_RELAY_EOF"):
+              matches = re.findall(r"<<'" + marker + r"'\n(.*?)\n" + marker + r"(?:\n|$)", src, re.S)
+              assert len(matches) == 1, marker
+              parts[marker] = compile(matches[0], marker, "exec")
+          with tempfile.TemporaryDirectory() as home:
+              os.environ["HOME"] = home
+              ns = {"__name__": "spirebox_test"}
+              exec(parts["SPIRE_MANAGER_EOF"], ns)
+              assert ns["current_bundle"]() == ns["BASELINE"]
+              for bundle in catalog["bundles"]:
+                  ns["validate_bundle"](bundle)
+              assert ns["BASELINE"] in catalog["bundles"]
+              bad = dict(ns["BASELINE"], advisor="../bad")
+              try:
+                  ns["validate_bundle"](bad)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError("accepted invalid tag")
+              assert ns["version_key"]("v1.10") > ns["version_key"]("v1.9")
+              print("Source and catalog checks passed.")
+          PY
