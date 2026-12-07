@@ -49,7 +49,33 @@ curl -fL https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-
 
 选择 `1` 一键安装，阅读提示并确认。已有可用环境会优先复用；需要时会升级 Termux 软件包，可能影响其他 Python/Node.js 项目，请提前备份。安装中断后可再次选择 1，完整且哈希匹配的模型会被跳过。已有源码不自动覆盖、已有不同版本权重不自动删除。
 
-完成后在 Sts2MobileLauncher 中手动导入 Download 目录的 `SpireAdvisor-v1.7.4-STS2-v0.114.0.zip` 并启用。选择键鼠模式。若无法连接，检查 MOD 配置：`server_host=127.0.0.1`、`server_port=47800`、`auto_manage_server=false`。
+### 5. 下载并导入 SpireAdvisor MOD
+
+工具箱选项 `1` 会自动下载 MOD；已经下载成功的用户不必重复下载。也可以通过以下链接手动获取：
+
+- **[SpireAdvisor v1.7.4 官方发布页面](https://github.com/YuuLuo/spire-advisor/releases/tag/v1.7.4)**
+- **[直接下载适配游戏 v0.114.0 的 MOD ZIP](https://github.com/YuuLuo/spire-advisor/releases/download/v1.7.4/SpireAdvisor-v1.7.4-STS2-v0.114.0.zip)**
+
+注意：请选择上述 MOD ZIP，不要下载 Source code 源码压缩包，也无需手动解压。若工具箱提示文件暂存于内部目录，请执行 `termux-setup-storage` 并授权文件访问，然后选择 `7` 重新下载到 Download，或用浏览器通过上面的链接下载。
+
+**安卓启动器安装步骤：**
+
+1. 完全退出游戏，打开 Sts2MobileLauncher。
+2. 点击底部「模组」，打开右上角「允许加载 MOD」总开关。
+3. 点击「导入 MOD」，在系统文件选择器中进入 Download 文件夹。
+4. 选择 `SpireAdvisor-v1.7.4-STS2-v0.114.0.zip`，完成导入。
+5. 在模组列表中搜索 `SpireAdvisor`，确认名称、版本 v1.7.4 和作者 YuuLuo，并打开该 MOD 的开关。部分启动器会将其归入「前置库」分类。如果处于批量选择模式，先退出选择模式再操作开关。
+6. 如果安装了其他 AI 自动操作类 MOD（例如 AI Decision Tutor），建议先禁用，以免冲突。
+
+### 6. 启动 AI 并进入游戏
+
+1. 回到 Termux 的 SpireBox 菜单，输入 `2` 启动后台自动待机。
+2. 打开游戏，使用**键鼠模式（PC 交互模式）**，避免触屏模式下自动选牌后无法点击 ✓ 确认按钮。
+3. 进入游戏后查看右上角的 SpireAdvisor 面板，通过设置按钮开启自动爬塔。
+
+如果仍提示系统不支持或无法连接，请检查后台 AI 服务是否运行；必要时检查 MOD 配置：`server_host=127.0.0.1`、`server_port=47800`、`auto_manage_server=false`。配置文件位置视启动器版本而定，不要直接覆盖整个配置文件。
+
+以上 MOD 链接对应初始兼容组合。将来若通过选项 12 更新到其他组合，请导入该次更新下载的对应 MOD，而不是继续使用这里的旧版本。
 
 ## 日常使用
 输入 `spire-box` 打开独立菜单，选择 2 启动后台监听，再打开游戏。若有酒馆自动菜单，先选 0 退出该菜单，或按 Ctrl+C 返回终端。默认不修改原有自启动文件；可通过选项 10 自愿启用。
