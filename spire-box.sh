@@ -8,11 +8,8 @@ fi
 umask 077
 BOX="$HOME/.spire-toolbox"
 mkdir -p "$BOX" || exit 1
-# Autostart can use the already installed manager without rewriting files.
-if [ "${1:-}" = --start ] && [ "$0" = "$PREFIX/bin/spire-box" ] && [ -f "$BOX/manager.py" ]; then
-  if ! command -v python >/dev/null; then echo '请先安装 SpireBox 环境。'; exit 1; fi
-  exec python -B "$BOX/manager.py" start
-fi
+# Rebuild the embedded manager even for --start, so self-updates take effect.
+
 # Copy the current script to a private path; do not overwrite unrelated commands.
 if [ ! -f "$PREFIX/bin/spire-box" ] || grep -q '^# SPIRE_ANDROID_TOOLBOX_V1' "$PREFIX/bin/spire-box"; then
   if [ "$0" != "$PREFIX/bin/spire-box" ]; then
@@ -142,8 +139,8 @@ def start():
     if not IDLE.is_file() or not (ROOT / 'server/advisor_server.py').is_file():
         print('未找到推理服务文件，请先选择 1 安装。')
         return
-    if not any(p.stat().st_size for p in (ROOT / 'models').glob('*.pt') if p.is_file()):
-        print('没有可用模型，请先选择 1 安装或 4 下载。')
+    if not any((ROOT / 'models' / n).is_file() and (ROOT / 'models' / n).stat().st_size > 0 for n in MODELS):
+        print('没有当前兼容组合的模型，请先选择 2、3 或 4 安装。')
         return
     if LOG.exists() and LOG.stat().st_size > 2 * 1024 * 1024:
         LOG.replace(STATE / 'relay.previous.log')
@@ -163,7 +160,7 @@ def start():
             print('空闲 60 秒自动释放模型，不额外申请防休眠锁。')
             return
         time.sleep(0.1)
-    print(f'启动状态待确认，请选择 5 查看日志：{LOG}')
+    print(f'启动状态待确认，请选择 7 查看日志：{LOG}')
 
 
 def stop():
@@ -185,10 +182,10 @@ def stop():
             PIDFILE.unlink(missing_ok=True)
             print('自动待机服务已退出。')
             if listening(47801):
-                print('内部端口仍在监听，请稍后查看 5；未强制终止其他进程。')
+                print('内部端口仍在监听，请稍后查看 7；未强制终止其他进程。')
             return
         time.sleep(0.2)
-    print('服务仍在退出或未响应，未强制结束。请查看 5 或回到原终端停止。')
+    print('服务仍在退出或未响应，未强制结束。请查看 7 或回到原终端停止。')
 
 
 HASHES = (
@@ -212,36 +209,169 @@ def busy():
 
 def require_idle():
     if busy():
-        raise ValueError('请先选择 3 停止待机服务；旧版 spire-ai 请在原终端 Ctrl+C。')
+        raise ValueError('请先选择 6 停止待机服务；旧版 spire-ai 请在原终端 Ctrl+C。')
 
-def download():
-    require_idle()
-    if not (ROOT / 'server/advisor_server.py').is_file():
-        raise ValueError('项目未安装，请先选择 1。')
+ROLE_NAMES = {'IRONCLAD':'铁甲战士', 'SILENT':'静默猎手', 'REGENT':'储君',
+              'NECROBINDER':'亡灵契约师', 'DEFECT':'故障机器人', 'FOOL':'愚者'}
+
+def role_label(name):
+    key = name.split('-',1)[0]
+    return ROLE_NAMES.get(key,key) + ' / ' + key
+
+def model_folder():
+    if not (ROOT / 'server/advisor_server.py').is_file() or not (ROOT / 'vocab').is_dir():
+        raise ValueError('基础环境未安装，请先选择 1。')
     folder = ROOT / 'models'
     folder.mkdir(exist_ok=True)
-    # Never delete or move unknown weights in an existing user's installation.
-    extras = [p.name for p in folder.glob('*.pt') if p.name not in MODELS]
+    return folder
+
+def selected_models():
+    print('输入角色编号，可用空格或逗号分隔（例如 1 3）；A 全选，0 返回。')
+    for i,n in enumerate(MODELS,1):
+        p = ROOT / 'models' / n
+        print(f'{i}. {role_label(n)}' + ('（已有文件）' if p.is_file() else ''))
+    choice = input('选择：').strip().lower()
+    if choice in ('','0'):
+        return []
+    if choice == 'a':
+        return list(MODELS)
+    numbers = choice.replace(',',' ').replace('，',' ').split()
+    if not numbers or any(not re.fullmatch(r'[1-6]',x) for x in numbers):
+        raise ValueError('请输入 1～6 的角色编号、A 或 0。')
+    return [n for i,n in enumerate(MODELS,1) if str(i) in numbers]
+
+def install_verified(part, dest, expected):
+    if sha256(part) != expected:
+        raise ValueError('SHA-256 不匹配：'+dest.name)
+    if dest.exists():
+        backup = dest.with_name(dest.name + '.bad-' + str(time.time_ns()))
+        shutil.copy2(dest,backup)
+    part.replace(dest)
+
+def model_download(url,dest,expected):
+    part=dest.with_name(dest.name+'.part')
+    if part.is_file() and sha256(part)==expected:
+        install_verified(part,dest,expected)
+        return
+    args=['curl','-fL','--retry','3','--connect-timeout','20','--write-out','%{http_code}']
+    resume=part.is_file() and part.stat().st_size>0
+    if resume:
+        print('发现未完成的下载，尝试断点续传。',flush=True)
+    result=subprocess.run(args+(['-C','-'] if resume else [])+[url,'-o',str(part)],stdout=subprocess.PIPE,text=True)
+    if resume and (result.returncode in (33,36) or result.stdout.strip()=='416'):
+        print('服务器不接受该续传位置，重新下载此文件。',flush=True)
+        part.unlink(missing_ok=True)
+        result=subprocess.run(args+[url,'-o',str(part)],stdout=subprocess.PIPE,text=True)
+    if result.returncode:
+        raise subprocess.CalledProcessError(result.returncode,'curl')
+    if sha256(part)!=expected:
+        part.unlink(missing_ok=True)
+        raise ValueError('下载文件 SHA-256 不匹配，已移除错误临时文件；原模型未修改。')
+    install_verified(part,dest,expected)
+
+def download(custom=False):
+    require_idle()
+    folder=model_folder()
+    names=selected_models() if custom else list(MODELS)
+    if not names:
+        return
+    extras=[p.name for p in folder.glob('*.pt') if p.name not in MODELS]
     if extras:
-        print('注意：检测到其他权重，请自行确认没有同角色旧版混用：' + ', '.join(extras))
-    for i, (name, expected) in enumerate(zip(MODELS, HASHES), 1):
-        dest = folder / name
-        if dest.is_file() and sha256(dest) == expected:
-            print(f'[{i}/6] 校验通过，跳过 {name}', flush=True)
+        print('注意：检测到其他权重，请自行确认没有同角色旧版混用：'+', '.join(extras))
+    for i,name in enumerate(names,1):
+        expected=HASHES[MODELS.index(name)]
+        dest=folder/name
+        if dest.is_file() and sha256(dest)==expected:
+            print(f'[{i}/{len(names)}] 校验通过，跳过 {role_label(name)}',flush=True)
             continue
-        if dest.exists():
-            print(f'[{i}/6] 现有文件校验失败，下载后保留原文件备份。', flush=True)
-        part = folder / (name + '.part')
-        print(f'[{i}/6] 下载 {name}', flush=True)
-        subprocess.run(['curl','-fL','--retry','3','--connect-timeout','20',BASE+name,'-o',str(part)], check=True)
-        if sha256(part) != expected:
-            raise ValueError(f'{name} SHA-256 不匹配，未替换原文件；请重新下载。')
-        if dest.exists():
-            backup = folder / (name + '.bad-' + str(time.time_ns()))
-            dest.rename(backup)
-        part.replace(dest)
+        print(f'[{i}/{len(names)}] 下载 {role_label(name)}：{name}',flush=True)
+        model_download(BASE+name,dest,expected)
         print('SHA-256 校验通过。')
-    print('六个模型全部通过官方 SHA-256 校验。')
+    print('选定角色均已通过 SHA-256 校验。未选择的角色保持原样。')
+
+def model_status(verify=False):
+    for name,expected in zip(MODELS,HASHES):
+        p=ROOT/'models'/name
+        if p.is_file():
+            state=('校验通过' if sha256(p)==expected else '校验失败') if verify else '已有文件（未校验）'
+        else:
+            state='未安装'
+        print(f'{role_label(name)}：{state}')
+    if verify:
+        print('仅检查现有模型，不下载、不删除；缺失或损坏可选择 3 或 4 补装。')
+
+def import_models():
+    require_idle()
+    folder=model_folder()
+    downloads=HOME/'storage/downloads'
+    print('网盘链接及说明：https://github.com/lib935059-create/SpireBox#离线模型下载专区')
+    print('将官方原始 .pt 或包含原始 .pt 的 ZIP 放到 Download，无需解压。')
+    print('仅导入当前兼容组合中 SHA-256 匹配的模型；不会执行压缩包里的代码。')
+    if not downloads.is_dir() or not os.access(downloads,os.R_OK):
+        print('未取得 Download 目录权限，请运行 termux-setup-storage 并授权，再重新选择 4。')
+        return
+    files=sorted(p for p in downloads.iterdir() if p.is_file() and p.suffix.lower() in ('.pt','.zip'))
+    if not files:
+        print('Download 中没有 .pt 或 .zip 文件。')
+        return
+    for i,p in enumerate(files,1):
+        print(f'{i}. {p.name} ({p.stat().st_size/2**20:.1f} MiB)')
+    choice=input('输入要导入的文件编号（空格分隔；0 返回）：').strip()
+    if choice in ('','0'):
+        return
+    fields=choice.replace(',',' ').replace('，',' ').split()
+    if not fields or any(not x.isascii() or not x.isdecimal() or not 1<=int(x)<=len(files) for x in fields):
+        raise ValueError('文件编号无效。')
+    expected_by_name=dict(zip(MODELS,HASHES))
+    accepted=0
+    def import_one(name,stream):
+        nonlocal accepted
+        dest=folder/name
+        expected=expected_by_name[name]
+        if dest.is_file() and sha256(dest)==expected:
+            print('已安装，跳过 '+role_label(name))
+            accepted+=1
+            return
+        fd,tmp=tempfile.mkstemp(prefix='.import-',dir=folder)
+        part=Path(tmp)
+        try:
+            with os.fdopen(fd,'wb') as out:
+                total=0
+                while chunk:=stream.read(1024*1024):
+                    total+=len(chunk)
+                    if total>1024**3:
+                        raise ValueError('单个模型超过 1 GiB 上限。')
+                    out.write(chunk)
+            if sha256(part)!=expected:
+                print('跳过：SHA-256 不匹配 '+name)
+                return
+            install_verified(part,dest,expected)
+            accepted+=1
+            print('导入成功 '+role_label(name))
+        finally:
+            part.unlink(missing_ok=True)
+    for idx in sorted(set(map(int,fields))):
+        p=files[idx-1]
+        if p.suffix.lower()=='.pt':
+            if p.name not in expected_by_name:
+                print('跳过：不是当前兼容组合的文件 '+p.name)
+                continue
+            with p.open('rb') as stream:
+                import_one(p.name,stream)
+        else:
+            with zipfile.ZipFile(p) as archive:
+                for info in archive.infolist():
+                    name=Path(info.filename).name
+                    if info.is_dir() or name not in expected_by_name:
+                        continue
+                    if info.file_size>1024**3:
+                        print('跳过过大的模型 '+name)
+                        continue
+                    with archive.open(info) as stream:
+                        import_one(name,stream)
+    print(f'完成：{accepted} 个模型条目已验证或已安装。')
+    if not accepted:
+        print('未找到可用模型。请确认文件名、版本和完整性；不支持 RAR/7z。')
 
 def mod_download():
     folder = HOME / 'storage/downloads'
@@ -281,9 +411,7 @@ def install_project():
         finally:
             if tmp.exists():
                 shutil.rmtree(tmp)
-    download()
-    mod_download()
-    print('安装完成。先导入 MOD，然后选择 2 启动 AI。')
+    print('基础运行环境安装完成。请选择 2、3 或 4 安装模型，11 下载 MOD。')
 
 def doctor():
     print('架构:', os.uname().machine, 'Python:', sys.version.split()[0])
@@ -473,7 +601,7 @@ import json
 import re
 import tempfile
 
-BOX_VERSION = '1.2.1-beta'
+BOX_VERSION = '1.3.0-beta'
 BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
 CATALOG_URL = BOX_URL + 'compatibility.json'
 BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
@@ -555,13 +683,13 @@ def check_updates(quiet=False):
         remote=re.search(rb"(?m)^BOX_VERSION = '([^']+)'",res.stdout)
         label=remote.group(1).decode() if remote else '未标注版本'
         different=not launcher.is_file() or launcher.read_bytes()!=res.stdout
-        print(f'SpireBox: 本地 {BOX_VERSION} / 仓库 {label}'+('（仓库内容有变化，选 14）' if different else '（一致）'))
+        print(f'SpireBox: 本地 {BOX_VERSION} / 仓库 {label}'+('（仓库内容有变化，选 17）' if different else '（一致）'))
     except (OSError,ValueError,subprocess.CalledProcessError):
         print('SpireBox 自身版本查询失败。')
     print('已登记兼容组合：')
     for b in catalog:
         print(f"  游戏 {b['game']} / MOD {b['advisor']} / 模型 {b['model']}")
-    print('未登记的新版本仅提示；选择 12 安装已登记组合，避免协议或词表错配。')
+    print('未登记的新版本仅提示；选择 16 安装已登记组合，避免协议或词表错配。')
 
 def fetch_asset(url, dest):
     part=dest.with_name(dest.name+'.part')
@@ -594,9 +722,15 @@ def bundle_update():
     matches.sort(key=lambda b:(version_key(b['advisor']),version_key(b['model'])),reverse=True)
     b=matches[0]
     print(f"目标：游戏 {b['game']} / MOD {b['advisor']} / 模型 {b['model']}")
-    if ROOT.exists() and b==current_bundle() and all((ROOT/'models'/x['name']).is_file() for x in b['models']):
-        print('已是该组合；如需修复权重选 4，下载 MOD 选 7。')
+    if ROOT.exists() and b==current_bundle():
+        print('已是该组合；如需修复权重选 3，下载 MOD 选 11。')
         return
+    installed={n.split('-',1)[0] for n in MODELS if (ROOT/'models'/n).is_file()}
+    if not installed:
+        installed={n.split('-',1)[0] for n in selected_models()}
+    if not installed:
+        return
+    print('将更新已选择的角色：'+', '.join(sorted(installed)))
     print('请完全退出游戏。将创建独立新目录并保留旧版，需额外存储空间。')
     if input('确认成套下载更新？[y/N] ').strip().lower()!='y':
         return
@@ -611,15 +745,14 @@ def bundle_update():
         (stage/'models').mkdir(exist_ok=True)
         for row in b['models']:
             n,h=row['name'],row['sha256']
+            if n.split('-',1)[0] not in installed:
+                continue
             dest=stage/'models'/n
             old=ROOT/'models'/n
             if old.is_file() and sha256(old)==h:
                 shutil.copy2(old,dest)
             else:
-                part=fetch_asset('https://github.com/YuuLuo/spirenet/releases/download/'+b['model']+'/'+n,dest)
-                if sha256(part)!=h:
-                    raise ValueError('模型 SHA-256 不匹配：'+n)
-                part.replace(dest)
+                model_download('https://github.com/YuuLuo/spirenet/releases/download/'+b['model']+'/'+n,dest,h)
             if sha256(dest)!=h:
                 raise ValueError('模型校验失败：'+n)
         archive=stage/'.spirebox-mod.zip'
@@ -754,7 +887,7 @@ def update_settings():
 select_bundle(current_bundle())
 
 if __name__ == '__main__':
-    actions = {'start': start, 'stop': stop, 'download': download, 'status': status, 'memory': memory, 'install': install_project, 'mod': mod_download, 'doctor': doctor, 'autostart': autostart, 'updates': check_updates, 'quick-check': lambda: check_updates(True), 'bundle-update': bundle_update, 'self-update': toolbox_update, 'rollback': rollback_update, 'update-settings': update_settings}
+    actions = {'start': start, 'stop': stop, 'download': download, 'download-custom': lambda: download(True), 'import-models': import_models, 'model-status': model_status, 'model-verify': lambda: model_status(True), 'status': status, 'memory': memory, 'install': install_project, 'mod': mod_download, 'doctor': doctor, 'autostart': autostart, 'updates': check_updates, 'quick-check': lambda: check_updates(True), 'bundle-update': bundle_update, 'self-update': toolbox_update, 'rollback': rollback_update, 'update-settings': update_settings}
     if len(sys.argv) != 2 or sys.argv[1] not in actions:
         sys.exit('用法: start / stop / download / status / memory')
     try:
@@ -929,9 +1062,9 @@ run() {
   if ! command -v python >/dev/null; then echo '请先选择 1 安装环境。'; return 1; fi
   python -B "$BOX/manager.py" "$1"
 }
-install_all() {
-  echo '将安装缺少的 Termux 依赖、当前兼容组合的服务端、六角色模型和 MOD ZIP。'
-  echo '全角色约 500 MiB，建议预留至少 2 GiB。网络需能访问 GitHub。'
+install_env() {
+  echo '只安装 Termux 依赖和兼容推理服务端，不下载角色模型或 MOD。'
+  echo '建议预留至少 2 GiB。网络需能访问 Termux 软件源和 GitHub。'
   echo '已有酒馆等项目请先备份并关闭正在运行的服务；Termux 软件包升级可能影响其他项目。'
   read -r -p '确认继续？[y/N] ' answer
   case "$answer" in y|Y) ;; *) return 0;; esac
@@ -948,7 +1081,8 @@ install_all() {
   else
     if [ "$missing" = 1 ] || ! python -c 'import pyexpat' >/dev/null 2>&1; then
       echo '需要同步 Termux 软件包版本。请阅读升级清单后确认。'
-      pkg update && pkg upgrade && pkg install python python-pip git curl python-numpy python-torch || return 1
+      echo '若提示配置文件 Y/I/N/O/D/Z，程序正在等待输入，不是卡住。新环境未自定义配置可选 Y；旧环境请先检查差异。'
+      apt update && apt full-upgrade && apt install python python-pip git curl python-numpy python-torch || return 1
     fi
     python -m pip install --progress-bar off typing_extensions sympy networkx jinja2 fsspec filelock setuptools || return 1
     python -c 'import pyexpat,torch,numpy; print(torch.__version__); print(torch.rand(2,3))' || return 1
@@ -965,18 +1099,20 @@ if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
 fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.2.1 公测版' '══════════════════════════════════'
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.0 公测版' '══════════════════════════════════'
   printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
-  printf '\033[1;32m%s\033[0m\n' '【 安装与运行 】'
-  printf '%s\n' ' 1. 一键安装（环境 + 六角色 + MOD）' ' 2. 一键启动（后台自动待机）' ' 3. 一键停止' ' 4. 补齐 / 校验全部角色模型' ''
-  printf '\033[1;36m%s\033[0m\n' '【 工具与设置 】'
-  printf '%s\n' ' 5. 查看运行状态与日志' ' 6. 查看 AI 内存占用' ' 7. 单独下载游戏 MOD ZIP' ' 8. 环境诊断' ' 9. 安装 / 使用说明' '10. 自启动设置' ''
+  printf '\033[1;32m%s\033[0m\n' '【 基础安装 】'
+  printf '%s\n' ' 1. 一键安装基础运行环境（首次必选）' ' 2. 在线安装全部六角色（完整安装）' ' 3. 在线安装自选角色（按需安装）' ' 4. 网盘离线模型包导入（网速慢时选）' ''
+  printf '\033[1;36m%s\033[0m\n' '【 AI 服务 】'
+  printf '%s\n' ' 5. 一键启动（后台自动待机）' ' 6. 一键停止' ' 7. 运行状态与日志' ' 8. 查看内存占用' ''
+  printf '\033[1;36m%s\033[0m\n' '【 模型与工具 】'
+  printf '%s\n' ' 9. 角色安装状态' '10. 模型完整性校验' '11. 单独下载 MOD' '12. 环境诊断' '13. 安装使用教程' '14. 自启动设置' ''
   printf '\033[1;33m%s\033[0m\n' '【 版本管理 】'
-  printf '%s\n' '11. 检查上游更新' '12. 成套更新 MOD / 服务端 / 模型' '13. 校验及补齐当前组合模型' '14. 更新 SpireBox' '15. 历史版本回退' '16. 自动检查更新设置' '' ' 0. 退出菜单（不停止 AI）' '══════════════════════════════════'
-  read -r -p '请输入选项 [0-16]：' n || exit 0
+  printf '%s\n' '15. 检查上游更新' '16. 成套兼容更新' '17. 更新 SpireBox' '18. 历史版本回退' '19. 自动检查更新设置' '' ' 0. 退出菜单（不停止 AI）' '══════════════════════════════════'
+  read -r -p '请输入选项 [0-19]：' n || exit 0
   case "$n" in
-    1) install_all;; 2) run start;; 3) run stop;; 4) run download;; 5) run status;; 6) run memory;; 7) run mod;; 8) run doctor;; 10) run autostart;; 11) run updates;; 12) run bundle-update;; 13) run download;; 14) run self-update;; 15) run rollback;; 16) run update-settings;;
-    9) printf '%s\n' '首次：选择 1，完成后手动导入 MOD ZIP。' '启动器：https://github.com/ModinMobileSTS/Sts2MobileLauncher' 'MOD：https://github.com/YuuLuo/spire-advisor/releases/tag/v1.7.4' '模型：https://github.com/YuuLuo/spirenet/releases/tag/v2.2' '游戏必须使用键鼠模式；先启动 AI，再开游戏。' '后续输入 spire-box 打开菜单，选 2 启动，选 3 停止。' '后台被 Android 清理或手机重启后需重新启动；选 10 可设置新终端自启。' '默认不修改启动配置；选 10 时仅添加独立自启块。不自动申请唤醒锁。' '游戏配置如有需要：127.0.0.1:47800，auto_manage_server=false。' '仅支持合法拥有的游戏；请自行在启动器导入。';;
+    1) install_env;; 2) run download;; 3) run download-custom;; 4) run import-models;; 5) run start;; 6) run stop;; 7) run status;; 8) run memory;; 9) run model-status;; 10) run model-verify;; 11) run mod;; 12) run doctor;; 14) run autostart;; 15) run updates;; 16) run bundle-update;; 17) run self-update;; 18) run rollback;; 19) run update-settings;;
+    13) printf '%s\n' '首次：先选 1 安装环境，再选 2/3/4 安装模型，然后选 11 下载 MOD。' '网盘下载专区：https://github.com/lib935059-create/SpireBox#离线模型下载专区' '启动器：https://github.com/ModinMobileSTS/Sts2MobileLauncher' 'MOD：https://github.com/YuuLuo/spire-advisor/releases/tag/v1.7.4' '模型：https://github.com/YuuLuo/spirenet/releases/tag/v2.2' '游戏必须使用键鼠模式；先选 5 启动 AI，再开游戏。只玩已安装模型对应的角色。' '后续输入 spire-box 打开菜单，选 5 启动，选 6 停止。' '后台被 Android 清理或手机重启后需重新启动；选 14 可设置新终端自启。' '默认不修改启动配置；不自动申请唤醒锁。' '游戏配置如有需要：127.0.0.1:47800，auto_manage_server=false。' '仅支持合法拥有的游戏；请自行在启动器导入。';;
     0) exit 0;; *) echo '无效选项';;
   esac
   read -r -p '按回车继续…' ignored || exit 0
