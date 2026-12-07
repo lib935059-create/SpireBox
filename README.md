@@ -23,13 +23,23 @@
 
 ## 快速开始
 
-在官方 Termux 中执行（需已安装 curl，若没有请先按 Termux 官方说明安装）：
+### 1. 下载并安装 Termux
+
+- **[Termux 官方 GitHub 下载（Releases）](https://github.com/termux/termux-app/releases/latest)**
+- 在发布页面的 Assets 中选择适合手机架构的 APK（ARM64 对应 `arm64-v8a`，如有 universal 通用版也可选择）。
+- 已安装 Termux 的用户可直接复用，无需卸载重装，避免丢失酒馆等已有数据。
+
+### 2. 下载并启动 SpireBox
+
+打开 Termux。如果提示没有 `curl` 命令，先执行 `pkg install curl`，然后复制以下命令：
 
 ```bash
 curl -fL https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-box.sh -o "$HOME/spire-box.sh" && bash "$HOME/spire-box.sh"
 ```
 
 也可以在 [这里查看或下载脚本](https://github.com/lib935059-create/SpireBox/blob/main/spire-box.sh)，审阅代码后执行。若从浏览器下载到 Download，请先运行 `termux-setup-storage` 并授权，再执行 `bash ~/storage/downloads/spire-box.sh`。
+
+### 3. 一键安装 AI 环境
 
 选择 `1` 一键安装，阅读提示并确认。已有可用环境会优先复用；需要时会升级 Termux 软件包，可能影响其他 Python/Node.js 项目，请提前备份。安装中断后可再次选择 1，完整且哈希匹配的模型会被跳过。已有源码不自动覆盖、已有不同版本权重不自动删除。
 
