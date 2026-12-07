@@ -300,28 +300,141 @@ def model_status(verify=False):
     if verify:
         print('仅检查现有模型，不下载、不删除；缺失或损坏可选择 3 或 4 补装。')
 
+# Search only public download folders, never the entire device or app-private data.
+PUBLIC_DOWNLOAD_NAMES = {
+    'download','downloads','quark','quarkdownloads','quarkdownload','夸克','夸克网盘',
+    'baidunetdisk','baidunetdiskdownload','baidu','百度网盘','ucdownloads',
+    'aliyundrive','alipan','阿里云盘','115','thunderdownload','xunlei','迅雷',
+}
+
+def is_model_source(p):
+    try:
+        if not p.is_file() or not os.access(p,os.R_OK):
+            return False
+        if p.name in MODELS:
+            return True
+        if p.suffix.lower()!='.zip':
+            return False
+        with zipfile.ZipFile(p) as archive:
+            return any(not x.is_dir() and Path(x.filename).name in MODELS for x in archive.infolist())
+    except (OSError,ValueError,zipfile.BadZipFile,RuntimeError):
+        return False
+
+def discover_model_sources(manual=None):
+    roots=[]
+    files=[]
+    seen=set()
+    scanned=set()
+    truncated=False
+    if manual is not None:
+        p=Path(manual).expanduser()
+        if p.is_file():
+            return ([p.resolve()] if is_model_source(p) else []),False
+        if not p.is_dir():
+            return [],False
+        roots.append(p)
+    else:
+        roots.append(HOME/'storage/downloads')
+        shared=HOME/'storage/shared'
+        try:
+            roots.extend(p for p in shared.iterdir() if p.name.casefold() in PUBLIC_DOWNLOAD_NAMES and not p.is_symlink() and p.is_dir())
+        except OSError:
+            pass
+        for package in ('com.quark.browser','com.baidu.netdisk','com.UCMobile','com.alicloud.databox','com.xunlei.downloadprovider'):
+            p=shared/'Android/media'/package
+            if p.is_dir() and not p.is_symlink():
+                roots.append(p)
+    visited=0
+    inspected=0
+    for root in roots:
+        try:
+            root=root.resolve(strict=True)
+        except (OSError,RuntimeError):
+            continue
+        stack=[(root,0)]
+        while stack:
+            folder,depth=stack.pop()
+            if folder in scanned:
+                continue
+            if visited>=3000 or inspected>=25000 or len(files)>=250:
+                truncated=True
+                break
+            scanned.add(folder)
+            visited+=1
+            try:
+                with os.scandir(folder) as entries:
+                    for entry in entries:
+                        inspected+=1
+                        if inspected>25000 or len(files)>=250:
+                            truncated=True
+                            break
+                        if entry.name.startswith('.') or entry.is_symlink():
+                            continue
+                        p=Path(entry.path)
+                        try:
+                            if entry.is_dir(follow_symlinks=False):
+                                if depth<8:
+                                    stack.append((p,depth+1))
+                                else:
+                                    truncated=True
+                            elif entry.is_file(follow_symlinks=False) and (p.name in MODELS or p.suffix.lower()=='.zip'):
+                                if p not in seen and is_model_source(p):
+                                    seen.add(p)
+                                    files.append(p)
+                        except OSError:
+                            continue
+            except OSError:
+                continue
+        if visited>=3000 or inspected>=25000 or len(files)>=250:
+            truncated=True
+            break
+    return sorted(files),truncated
+
+def choose_model_sources():
+    files,truncated=discover_model_sources()
+    while True:
+        if truncated:
+            print('搜索已达到范围上限；可用 P 指定更精确的目录。')
+        if files:
+            print('找到可导入的模型文件（仅列出当前兼容组合）：')
+            for i,p in enumerate(files,1):
+                try:
+                    size=p.stat().st_size/2**20
+                except OSError:
+                    size=0
+                print(f'{i}. {p.name} ({size:.1f} MiB)')
+                print('   位置：'+str(p.parent))
+        else:
+            print('没有找到匹配模型。请确认已下载到本机，而不只是保存到网盘。')
+            print('如未授权文件访问，请先运行 termux-setup-storage 并授权。')
+        choice=input('输入文件编号（空格分隔），A 全选，P 手动路径，0 返回：').strip().lower()
+        if choice in ('','0'):
+            return []
+        if choice=='p':
+            raw=input('请输入本地文件或目录的完整路径（不要输入网盘链接）：').strip()
+            if not raw:
+                continue
+            if len(raw)>=2 and raw[0]==raw[-1] and raw[0] in ('"',"'"):
+                raw=raw[1:-1]
+            files,truncated=discover_model_sources(raw)
+            continue
+        if choice=='a' and files:
+            return files
+        fields=choice.replace(',',' ').replace('，',' ').split()
+        if not fields or any(not x.isascii() or not x.isdecimal() or not 1<=int(x)<=len(files) for x in fields):
+            print('文件编号无效，请重新输入。')
+            continue
+        return [files[i-1] for i in sorted(set(map(int,fields)))]
+
 def import_models():
     require_idle()
     folder=model_folder()
-    downloads=HOME/'storage/downloads'
     print('网盘链接及说明：https://github.com/lib935059-create/SpireBox#离线模型下载专区')
-    print('将官方原始 .pt 或包含原始 .pt 的 ZIP 放到 Download，无需解压。')
-    print('仅导入当前兼容组合中 SHA-256 匹配的模型；不会执行压缩包里的代码。')
-    if not downloads.is_dir() or not os.access(downloads,os.R_OK):
-        print('未取得 Download 目录权限，请运行 termux-setup-storage 并授权，再重新选择 4。')
-        return
-    files=sorted(p for p in downloads.iterdir() if p.is_file() and p.suffix.lower() in ('.pt','.zip'))
+    print('自动搜索 Download、夸克、百度网盘等公共下载目录及子目录。')
+    print('原始 .pt 或 ZIP 无需解压；仅导入 SHA-256 匹配的模型，不执行包内代码。')
+    files=choose_model_sources()
     if not files:
-        print('Download 中没有 .pt 或 .zip 文件。')
         return
-    for i,p in enumerate(files,1):
-        print(f'{i}. {p.name} ({p.stat().st_size/2**20:.1f} MiB)')
-    choice=input('输入要导入的文件编号（空格分隔；0 返回）：').strip()
-    if choice in ('','0'):
-        return
-    fields=choice.replace(',',' ').replace('，',' ').split()
-    if not fields or any(not x.isascii() or not x.isdecimal() or not 1<=int(x)<=len(files) for x in fields):
-        raise ValueError('文件编号无效。')
     expected_by_name=dict(zip(MODELS,HASHES))
     accepted=0
     def import_one(name,stream):
@@ -350,8 +463,7 @@ def import_models():
             print('导入成功 '+role_label(name))
         finally:
             part.unlink(missing_ok=True)
-    for idx in sorted(set(map(int,fields))):
-        p=files[idx-1]
+    for p in files:
         if p.suffix.lower()=='.pt':
             if p.name not in expected_by_name:
                 print('跳过：不是当前兼容组合的文件 '+p.name)
@@ -602,7 +714,7 @@ import json
 import re
 import tempfile
 
-BOX_VERSION = '1.3.1-beta'
+BOX_VERSION = '1.3.2-beta'
 BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
 CATALOG_URL = BOX_URL + 'compatibility.json'
 BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
@@ -1266,7 +1378,7 @@ if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
 fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.1 公测版' '══════════════════════════════════'
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.2 公测版' '══════════════════════════════════'
   printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
   printf '\033[1;32m%s\033[0m\n' '【 基础安装 】'
   printf '%s\n' ' 1. 一键安装基础运行环境（首次必选）' ' 2. 在线安装全部六角色（完整安装）' ' 3. 在线安装自选角色（按需安装）' ' 4. 网盘离线模型包导入（网速慢时选）' ''
