@@ -69,10 +69,28 @@ with tempfile.TemporaryDirectory() as home:
         assert set(discovered)=={downloads/names[0],downloads/"models.zip",quark/names[3]}
         assert not limited
         assert ns["discover_model_sources"](str(quark/names[3]))[0]==[quark/names[3]]
+        # Folder browser stays inside public shared storage.
+        (shared/"Android/data").mkdir(parents=True)
+        (shared/"Android/obb").mkdir()
+        (shared/"Android/media").mkdir()
+        (shared/"escape").symlink_to(Path(home),target_is_directory=True)
+        assert "escape" not in ns["public_folder_list"]("")["folders"]
+        assert ns["public_folder_list"]("Android")["folders"]==["media"]
+        for bad_path in ("../", "Android/data", "Android/obb", "escape", "/etc", ""):
+            try:
+                ns["folder_model_sources"](bad_path)
+            except (ValueError,OSError):
+                pass
+            else:
+                raise AssertionError("unsafe folder accepted: "+bad_path)
+        relative="Quark/netdisk/download/6个角色分开模型"
+        assert ns["folder_model_sources"](relative)==([quark/names[3]],False)
         # Real HTTP requests on loopback simulate browser upload; nothing leaves this machine.
         import threading
         import urllib.request
         import urllib.error
+        import urllib.parse
+        import json
         errors=[]
         threads=[]
         def browser_client(url):
@@ -82,7 +100,23 @@ with tempfile.TemporaryDirectory() as home:
                     return response.read().decode()
             try:
                 with urllib.request.urlopen(url,timeout=10) as response:
-                    assert 'type="file" multiple' in response.read().decode()
+                    html=response.read().decode()
+                    assert 'type="file" multiple' in html and 'id="foldermode"' in html
+                def get_json(action,path):
+                    with urllib.request.urlopen(url+"/"+action+"?"+urllib.parse.urlencode({"path":path}),timeout=10) as response:
+                        return json.loads(response.read())
+                assert "Quark" in get_json("folders","")["folders"]
+                assert get_json("folder-preview",relative)["files"]==[names[3]]
+                req=urllib.request.Request(url+"/folder-import",data=json.dumps({"path":relative}).encode(),method="POST",headers={"Content-Type":"application/json"})
+                with urllib.request.urlopen(req,timeout=10) as response:
+                    assert "1 个模型" in json.loads(response.read())["message"]
+                assert (folder/names[3]).read_bytes()==payload[names[3]]
+                try:
+                    get_json("folder-preview","../")
+                except urllib.error.HTTPError as e:
+                    assert e.code==400
+                else:
+                    raise AssertionError("folder traversal accepted")
                 try:
                     post("/import",b"wrong model")
                 except urllib.error.HTTPError as e:
