@@ -69,6 +69,50 @@ with tempfile.TemporaryDirectory() as home:
         assert set(discovered)=={downloads/names[0],downloads/"models.zip",quark/names[3]}
         assert not limited
         assert ns["discover_model_sources"](str(quark/names[3]))[0]==[quark/names[3]]
+        # Exercise actual embedded JavaScript with a mocked native picker and local upload transport.
+        html=ns["PICKER_HTML"]
+        assert 'type="file" webkitdirectory multiple' in html
+        js=html.split("<script>",1)[1].split("</script>",1)[0]
+        node_test=r"""
+const vm=require('node:vm'), assert=require('node:assert/strict'), fs=require('node:fs');
+const script=fs.readFileSync(0,'utf8');
+function setup(supported=true){
+ const elements=Object.fromEntries(['files','directory','send','finish','log','progress','selected','dirnote'].map(id=>[id,{files:[],value:'',disabled:false,textContent:''}]));
+ if(supported)elements.directory.webkitdirectory=true;
+ const uploaded=[];
+ class XHR{
+  constructor(){this.upload={};}
+  open(){}
+  setRequestHeader(){}
+  send(file){uploaded.push(file.name);this.status=200;this.responseText='OK';this.onload();}
+ }
+ vm.runInNewContext(script,{document:{getElementById:id=>elements[id]},location:{pathname:'/test'},XMLHttpRequest:XHR});
+ return {e:elements,uploaded};
+}
+(async()=>{
+ let {e,uploaded}=setup();
+ assert.equal(e.send.disabled,true);
+ e.directory.files=[{name:'one.pt',webkitRelativePath:'models/one.pt'},{name:'two.ZIP',webkitRelativePath:'models/sub/two.ZIP'},{name:'readme.txt',webkitRelativePath:'models/readme.txt'}];
+ e.directory.onchange();
+ assert.equal(e.send.disabled,false);
+ assert.match(e.selected.textContent,/2 个候选文件/);
+ await e.send.onclick();
+ assert.deepEqual(uploaded,['one.pt','two.ZIP']);
+ e.files.files=[{name:'manual.pt'}];e.files.onchange();
+ await e.send.onclick();
+ assert.deepEqual(uploaded,['one.pt','two.ZIP','manual.pt']);
+ e.directory.files=[{name:'fake.pt',webkitRelativePath:''}];e.directory.onchange();
+ assert.equal(e.send.disabled,true);
+ assert.match(e.selected.textContent,/未返回完整文件夹/);
+ e.directory.files=[{name:'readme.txt',webkitRelativePath:'models/readme.txt'}];e.directory.onchange();
+ assert.equal(e.send.disabled,true);
+ const unsupported=setup(false).e;
+ assert.equal(unsupported.directory.disabled,true);
+ assert.match(unsupported.dirnote.textContent,/不支持/);
+ console.log('Native folder picker JavaScript tests passed.');
+})().catch(err=>{console.error(err);process.exitCode=1;});
+"""
+        subprocess.run(["node","-e",node_test],input=js,text=True,check=True)
         # Real HTTP requests on loopback simulate browser upload; nothing leaves this machine.
         import threading
         import urllib.request
