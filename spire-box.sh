@@ -390,8 +390,8 @@ def discover_model_sources(manual=None):
             break
     return sorted(files),truncated
 
-def choose_model_sources():
-    files,truncated=discover_model_sources()
+def choose_model_sources(manual=None):
+    files,truncated=discover_model_sources(manual)
     while True:
         if truncated:
             print('搜索已达到范围上限；可用 P 指定更精确的目录。')
@@ -631,7 +631,25 @@ def import_models():
     print('网盘链接及说明：https://github.com/lib935059-create/SpireBox#离线模型下载专区')
     print('自动搜索 Download、夸克、百度网盘等公共下载目录及子目录。')
     print('原始 .pt 或 ZIP 无需解压；仅导入 SHA-256 匹配的模型，不执行包内代码。')
-    files=choose_model_sources()
+    print('1. 打开手机文件选择器（推荐，可多选）')
+    print('2. 自动搜索常见下载目录')
+    print('3. 手动输入本地路径')
+    print('0. 返回')
+    mode=input('请选择 [0-3]：').strip()
+    if mode=='1':
+        browser_import(folder)
+        return
+    if mode=='2':
+        files=choose_model_sources()
+    elif mode=='3':
+        raw=input('请输入本地文件或目录完整路径：').strip()
+        if not raw:
+            return
+        if len(raw)>=2 and raw[0]==raw[-1] and raw[0] in ('"',"'"):
+            raw=raw[1:-1]
+        files=choose_model_sources(raw)
+    else:
+        return
     if files is None:
         browser_import(folder)
         return
