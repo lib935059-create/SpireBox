@@ -1389,7 +1389,7 @@ if __name__ == '__main__':
 
 SPIRE_MANAGER_EOF
 mv "$BOX/manager.py.tmp.$$" "$BOX/manager.py" || exit 1
-cat > "$BOX/relay.py.tmp.$" <<'SPIRE_RELAY_EOF'
+cat > "$BOX/relay.py.tmp.$$" <<'SPIRE_RELAY_EOF'
 #!/usr/bin/env python3
 """Local, on-demand SpireAdvisor TCP relay. No third-party imports."""
 import asyncio
@@ -1545,18 +1545,18 @@ SPIRE_RELAY_EOF
 if [ -L "$HOME/spire_idle.py" ]; then
   echo '检测到符号链接待机脚本，保留不覆盖；请检查实际脚本。'
 elif [ ! -e "$HOME/spire_idle.py" ]; then
-  mv "$BOX/relay.py.tmp.$" "$HOME/spire_idle.py" || exit 1
+  mv "$BOX/relay.py.tmp.$$" "$HOME/spire_idle.py" || exit 1
 elif [ -f "$HOME/spire_idle.py" ] && [ "$(sed -n '2p' "$HOME/spire_idle.py")" = '"""Local, on-demand SpireAdvisor TCP relay. No third-party imports."""' ]; then
-  if ! cmp -s "$BOX/relay.py.tmp.$" "$HOME/spire_idle.py"; then
-    cp "$HOME/spire_idle.py" "$BOX/relay.previous.py.tmp.$" &&
-      mv "$BOX/relay.previous.py.tmp.$" "$BOX/relay.previous.py" &&
-      mv "$BOX/relay.py.tmp.$" "$HOME/spire_idle.py" || exit 1
+  if ! cmp -s "$BOX/relay.py.tmp.$$" "$HOME/spire_idle.py"; then
+    cp "$HOME/spire_idle.py" "$BOX/relay.previous.py.tmp.$$" &&
+      mv "$BOX/relay.previous.py.tmp.$$" "$BOX/relay.previous.py" &&
+      mv "$BOX/relay.py.tmp.$$" "$HOME/spire_idle.py" || exit 1
     echo '已同步新版待机脚本；若 AI 已启动，请选择 6 停止后再选 5。'
   fi
 else
   echo '检测到非本工具箱的待机脚本，保留不覆盖；请检查实际脚本。'
 fi
-rm -f "$BOX/relay.py.tmp.$"
+rm -f "$BOX/relay.py.tmp.$$"
 run() {
   if ! command -v python >/dev/null; then echo '请先选择 1 安装环境。'; return 1; fi
   python -B "$BOX/manager.py" "$1"
