@@ -518,7 +518,7 @@ const directory=document.getElementById('directory'), selected=document.getEleme
 let pending=[];
 function selectModels(input,other,isFolder){
  other.value='';
- pending=Array.from(input.files||[]).filter(file=>/\.(pt|zip)$/i.test(file.name));
+ pending=Array.from(input.files||[]).filter(file=>/\\.(pt|zip)$/i.test(file.name));
  const total=(input.files||[]).length;
  const validTree=Array.from(input.files||[]).some(file=>file.webkitRelativePath&&file.webkitRelativePath.includes('/'));
  if(isFolder&&total&&!validTree){
@@ -920,7 +920,7 @@ import json
 import re
 import tempfile
 
-BOX_VERSION = '1.3.4-beta'
+BOX_VERSION = '1.3.5-beta'
 BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
 CATALOG_URL = BOX_URL + 'compatibility.json'
 BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
@@ -1402,6 +1402,7 @@ ROOT = Path.home() / 'spire-advisor'
 HOST = '127.0.0.1'
 PORT, BACKEND = 47800, 47801
 IDLE = 60
+STARTUP_TIMEOUT = 45
 
 class Relay:
     def __init__(self, command, idle=IDLE, backend=BACKEND):
@@ -1462,7 +1463,7 @@ class Relay:
                     raise OSError(f'内部端口 {self.backend} 已被占用')
                 self.proc = await asyncio.create_subprocess_exec(*self.command, env=env)
             loop = asyncio.get_running_loop()
-            deadline = loop.time() + 15
+            deadline = loop.time() + STARTUP_TIMEOUT
             while loop.time() < deadline:
                 if self.proc.returncode is not None:
                     raise OSError(f'推理进程已退出: {self.proc.returncode}')
@@ -1472,7 +1473,7 @@ class Relay:
                     return pair
                 except OSError:
                     await asyncio.sleep(0.1)
-            raise OSError('推理服务启动超时')
+            raise OSError(f'推理服务启动超时（{STARTUP_TIMEOUT} 秒）')
 
     async def handle(self, reader, writer):
         self.clients.add(writer)
@@ -1584,7 +1585,7 @@ if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
 fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.4 公测版' '══════════════════════════════════'
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.5 公测版' '══════════════════════════════════'
   printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
   printf '\033[1;32m%s\033[0m\n' '【 基础安装 】'
   printf '%s\n' ' 1. 一键安装基础运行环境（首次必选）' ' 2. 在线安装全部六角色（完整安装）' ' 3. 在线安装自选角色（按需安装）' ' 4. 网盘离线模型包导入（网速慢时选）' ''
