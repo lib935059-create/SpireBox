@@ -920,7 +920,7 @@ import json
 import re
 import tempfile
 
-BOX_VERSION = '1.3.5-beta'
+BOX_VERSION = '1.3.6-beta'
 BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
 CATALOG_URL = BOX_URL + 'compatibility.json'
 BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
@@ -1389,8 +1389,7 @@ if __name__ == '__main__':
 
 SPIRE_MANAGER_EOF
 mv "$BOX/manager.py.tmp.$$" "$BOX/manager.py" || exit 1
-if [ ! -e "$HOME/spire_idle.py" ]; then
-cat > "$BOX/relay.py.tmp.$$" <<'SPIRE_RELAY_EOF'
+cat > "$BOX/relay.py.tmp.$" <<'SPIRE_RELAY_EOF'
 #!/usr/bin/env python3
 """Local, on-demand SpireAdvisor TCP relay. No third-party imports."""
 import asyncio
@@ -1527,7 +1526,7 @@ async def main():
            '--vocab-dir', 'vocab', '--parent-pid', str(os.getpid())]
     relay = Relay(cmd)
     server = await asyncio.start_server(relay.handle, HOST, PORT)
-    print(f'[待机] {HOST}:{PORT} | 空闲 {IDLE} 秒自动关闭推理进程', flush=True)
+    print(f'[待机] {HOST}:{PORT} | 空闲 {IDLE} 秒自动关闭推理进程 | 启动超时 {STARTUP_TIMEOUT} 秒', flush=True)
     try:
         async with server:
             await server.serve_forever()
@@ -1541,8 +1540,23 @@ if __name__ == '__main__':
         print('\n已停止自动待机服务')
 
 SPIRE_RELAY_EOF
-  mv "$BOX/relay.py.tmp.$$" "$HOME/spire_idle.py" || exit 1
+# Refresh the owned relay on every launcher version, including rollback.
+# Never overwrite an unknown or symlinked relay (it may belong to another project).
+if [ -L "$HOME/spire_idle.py" ]; then
+  echo '检测到符号链接待机脚本，保留不覆盖；请检查实际脚本。'
+elif [ ! -e "$HOME/spire_idle.py" ]; then
+  mv "$BOX/relay.py.tmp.$" "$HOME/spire_idle.py" || exit 1
+elif [ -f "$HOME/spire_idle.py" ] && [ "$(sed -n '2p' "$HOME/spire_idle.py")" = '"""Local, on-demand SpireAdvisor TCP relay. No third-party imports."""' ]; then
+  if ! cmp -s "$BOX/relay.py.tmp.$" "$HOME/spire_idle.py"; then
+    cp "$HOME/spire_idle.py" "$BOX/relay.previous.py.tmp.$" &&
+      mv "$BOX/relay.previous.py.tmp.$" "$BOX/relay.previous.py" &&
+      mv "$BOX/relay.py.tmp.$" "$HOME/spire_idle.py" || exit 1
+    echo '已同步新版待机脚本；若 AI 已启动，请选择 6 停止后再选 5。'
+  fi
+else
+  echo '检测到非本工具箱的待机脚本，保留不覆盖；请检查实际脚本。'
 fi
+rm -f "$BOX/relay.py.tmp.$"
 run() {
   if ! command -v python >/dev/null; then echo '请先选择 1 安装环境。'; return 1; fi
   python -B "$BOX/manager.py" "$1"
@@ -1585,7 +1599,7 @@ if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
 fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.5 公测版' '══════════════════════════════════'
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.6 公测版' '══════════════════════════════════'
   printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
   printf '\033[1;32m%s\033[0m\n' '【 基础安装 】'
   printf '%s\n' ' 1. 一键安装基础运行环境（首次必选）' ' 2. 在线安装全部六角色（完整安装）' ' 3. 在线安装自选角色（按需安装）' ' 4. 网盘离线模型包导入（网速慢时选）' ''
