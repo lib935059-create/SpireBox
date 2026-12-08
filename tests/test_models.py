@@ -260,3 +260,52 @@ function setup(supported=true){
         assert (backup/"unrelated.pt").exists() and (ns["UPDATE_DIR"]/"keep").exists()
         assert "# tavern settings" in rc.read_text() and ns["AUTO_BEGIN"] not in rc.read_text()
 print("Model management and guarded cleanup tests passed.")
+
+# Simulate slow cold starts using a virtual clock (no actual 45-second wait).
+import asyncio
+import warnings
+with warnings.catch_warnings():
+    warnings.simplefilter("error", SyntaxWarning)
+    warnings.simplefilter("error", DeprecationWarning)
+    compile(code, "manager", "exec")
+relay_code = re.search(r"<<'SPIRE_RELAY_EOF'\n(.*?)\nSPIRE_RELAY_EOF\n", src, re.S).group(1)
+relay_ns = {"__name__": "relay_test"}
+exec(compile(relay_code, "relay", "exec"), relay_ns)
+assert relay_ns["STARTUP_TIMEOUT"] == 45
+assert relay_ns["IDLE"] == 60
+
+async def cold_start(ready_at):
+    clock = [0.0]
+    async def connect(*args):
+        if clock[0] < ready_at:
+            raise OSError("not ready")
+        return ("reader", "writer")
+    async def sleep(seconds):
+        clock[0] += seconds
+    relay = relay_ns["Relay"]([])
+    relay.proc = SimpleNamespace(returncode=None)
+    touched = []
+    relay.touch = lambda: touched.append(clock[0])
+    fake_asyncio = SimpleNamespace(
+        get_running_loop=lambda: SimpleNamespace(time=lambda: clock[0]),
+        open_connection=connect,
+        sleep=sleep,
+    )
+    with patch.dict(relay_ns, asyncio=fake_asyncio):
+        if ready_at < 45:
+            assert await relay.connect_backend() == ("reader", "writer")
+            assert touched and ready_at <= touched[0] < 45
+        else:
+            try:
+                await relay.connect_backend()
+            except OSError as exc:
+                assert "45" in str(exc)
+                assert 45 <= clock[0] < 45.2
+                assert not touched
+            else:
+                raise AssertionError("expected startup timeout")
+
+asyncio.run(cold_start(30))
+asyncio.run(cold_start(44))
+asyncio.run(cold_start(50))
+print("Cold start timeout and JavaScript escape checks passed.")
