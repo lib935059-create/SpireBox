@@ -4,7 +4,7 @@
 
 **《杀戮尖塔2》安卓 AI 爬塔工具箱**
 
-![Version](https://img.shields.io/badge/version-v1.3.5--beta-blue)
+![Version](https://img.shields.io/badge/version-v1.3.6--beta-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-green)
 ![Runtime](https://img.shields.io/badge/runtime-Termux-orange)
 
@@ -157,7 +157,7 @@ GitHub 下载慢时，可通过浏览器或网盘下载当前兼容组合的原�
 | 20 | 卸载与清理管理 |
 | 0 | 退出菜单，保留后台服务 |
 
-待机代理监听 127.0.0.1:47800，收到实际 TCP 数据后启动内部推理服务（47801），等待内部服务启动的超时上限为 45 秒。空闲 60 秒结束推理子进程；游戏连接恢复时重新加载。并不保证零耗电，Android 仍可能清理后台，重启手机后需再次启动。此工具箱与之前酒馆扩展共享同一 AI 服务，不要同时启动旧版 `spire-ai`。不自动申请唤醒锁。
+待机代理监听 127.0.0.1:47800，收到实际 TCP 数据后启动内部推理服务（47801），等待内部服务启动的超时上限为 45 秒。升级后退出并重新打开工具箱，再选择 5 启动；第 7 项日志的待机行应显示「启动超时 45 秒」。旧版工具箱生成的待机脚本会自动同步，原脚本保留于 `~/.spire-toolbox/relay.previous.py`；不覆盖无法识别的个人脚本。空闲 60 秒结束推理子进程；游戏连接恢复时重新加载。并不保证零耗电，Android 仍可能清理后台，重启手机后需再次启动。此工具箱与之前酒馆扩展共享同一 AI 服务，不要同时启动旧版 `spire-ai`。不自动申请唤醒锁。
 
 ## 卸载与清理管理（选项 20）
 
@@ -199,7 +199,7 @@ GitHub 下载慢时，可通过浏览器或网盘下载当前兼容组合的原�
 
 ## 公测说明
 
-当前为 v1.3.5-beta；初始兼容组合保持不变。欢迎通过 [Issues](https://github.com/lib935059-create/SpireBox/issues) 反馈问题；请提供游戏版本、Android 版本、CPU 架构以及已脱敏的日志。不要提交账号凭据、个人聊天数据或完整设备标识。暂未选定本工具箱的开源许可证；第三方项目各自的许可仍然适用。
+当前为 v1.3.6-beta；初始兼容组合保持不变。欢迎通过 [Issues](https://github.com/lib935059-create/SpireBox/issues) 反馈问题；请提供游戏版本、Android 版本、CPU 架构以及已脱敏的日志。不要提交账号凭据、个人聊天数据或完整设备标识。暂未选定本工具箱的开源许可证；第三方项目各自的许可仍然适用。
 
 
 ## 版本管理（v1.3）
