@@ -309,3 +309,35 @@ asyncio.run(cold_start(30))
 asyncio.run(cold_start(44))
 asyncio.run(cold_start(50))
 print("Cold start timeout and JavaScript escape checks passed.")
+
+# Regression: existing generated relays used to survive launcher updates unchanged.
+relay_shell = src[src.index('cat > "$BOX/relay.py.tmp.$$"'):src.index('\nrun() {',src.index('cat > "$BOX/relay.py.tmp.$$"'))]
+with tempfile.TemporaryDirectory() as home:
+    h=Path(home)
+    box=h/".spire-toolbox"
+    box.mkdir()
+    relay=h/"spire_idle.py"
+    env=dict(os.environ,HOME=home,BOX=str(box))
+    def sync():
+        return subprocess.run(["bash","-c",relay_shell],env=env,check=True,capture_output=True,text=True)
+    sync()
+    expected=relay.read_text()
+    assert "STARTUP_TIMEOUT = 45" in expected
+    old=expected.replace("STARTUP_TIMEOUT = 45","STARTUP_TIMEOUT = 15")
+    relay.write_text(old)
+    sync()
+    assert relay.read_text()==expected
+    assert (box/"relay.previous.py").read_text()==old
+    sync()
+    assert (box/"relay.previous.py").read_text()==old
+    relay.write_text("# unrelated personal script\n")
+    sync()
+    assert relay.read_text()=="# unrelated personal script\n"
+    relay.unlink()
+    target=h/"personal.py"
+    target.write_text(old)
+    relay.symlink_to(target)
+    sync()
+    assert relay.is_symlink() and target.read_text()==old
+    assert not list(box.glob("relay.py.tmp.*"))
+print("Relay upgrade and ownership protection checks passed.")
