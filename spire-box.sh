@@ -699,11 +699,9 @@ def mod_download():
     dest = folder / MOD_NAME
     part = folder / (MOD_NAME + '.part')
     subprocess.run(['curl','-fL','--retry','3','--connect-timeout','20',MOD_URL,'-o',str(part)],check=True)
-    with zipfile.ZipFile(part) as z:
-        if not z.namelist() or z.testzip() is not None:
-            raise ValueError('MOD ZIP 检查失败。')
+    verify_mod(part,current_bundle())
     part.replace(dest)
-    print(f'MOD ZIP 已下载：{dest}（ZIP CRC 检查，非官方哈希认证）')
+    print(f'MOD ZIP 已下载：{dest}（'+('SHA-256 与 ZIP CRC 已校验' if current_bundle().get('mod_sha256') else 'ZIP CRC 检查，非官方哈希认证')+'）')
     print('请在启动器手动导入并启用 MOD，切换键鼠模式。')
     if folder == STATE:
         print('授权 termux-setup-storage 后可复制到 ~/storage/downloads/，或浏览器直接下载：')
@@ -920,7 +918,7 @@ import json
 import re
 import tempfile
 
-BOX_VERSION = '1.3.6-beta'
+BOX_VERSION = '1.3.7-beta'
 BOX_URL = 'https://raw.githubusercontent.com/lib935059-create/SpireBox/main/'
 CATALOG_URL = BOX_URL + 'compatibility.json'
 BASELINE = {'schema':1,'game':'v0.114.0','advisor':'v1.7.4','model':'v2.2',
@@ -942,6 +940,8 @@ def validate_bundle(b):
             raise ValueError('清单版本格式错误：'+k)
     if b.get('mod_file') != f"SpireAdvisor-{b['advisor']}-STS2-{b['game']}.zip":
         raise ValueError('MOD 文件名与目标版本不匹配。')
+    if 'mod_sha256' in b and (not isinstance(b['mod_sha256'],str) or not re.fullmatch(r'[a-f0-9]{64}',b['mod_sha256'])):
+        raise ValueError('MOD SHA-256 格式错误。')
     rows = b.get('models')
     if not isinstance(rows,list) or len(rows)!=6 or any(not isinstance(x,dict) for x in rows):
         raise ValueError('清单必须列出六角色模型及哈希。')
@@ -1015,6 +1015,14 @@ def fetch_asset(url, dest):
     subprocess.run(['curl','-fL','--retry','3','--connect-timeout','20',url,'-o',str(part)],check=True)
     return part
 
+def verify_mod(path,b):
+    expected=b.get('mod_sha256')
+    if expected and sha256(path)!=expected:
+        raise ValueError('MOD SHA-256 校验失败；未启用新版。')
+    with zipfile.ZipFile(path) as z:
+        if not z.namelist() or z.testzip() is not None:
+            raise ValueError('MOD ZIP 完整性检查失败。')
+
 def export_mod(root,b):
     archive=root / '.spirebox-mod.zip'
     folder=HOME/'storage/downloads'
@@ -1025,6 +1033,7 @@ def export_mod(root,b):
     shutil.copyfile(archive,part)
     part.replace(dest)
     print('请手动导入对应 MOD（旧 MOD 先禁用）：',dest)
+    print('游戏内关闭自动启停本地服务（auto_manage_server=false），服务器 127.0.0.1:47800；由 SpireBox 选项 5 管理。')
     if folder==STATE:
         print('如需导入，请授权 termux-setup-storage 后复制到 Download。')
 
@@ -1076,11 +1085,12 @@ def bundle_update():
                 raise ValueError('模型校验失败：'+n)
         archive=stage/'.spirebox-mod.zip'
         part=fetch_asset('https://github.com/YuuLuo/spire-advisor/releases/download/'+b['advisor']+'/'+b['mod_file'],archive)
-        with zipfile.ZipFile(part) as z:
-            if not z.namelist() or z.testzip() is not None:
-                raise ValueError('MOD ZIP 完整性检查失败。')
+        verify_mod(part,b)
         part.replace(archive)
-        subprocess.run([sys.executable,'-B','server/advisor_server.py','--help'],cwd=stage,check=True,timeout=60)
+        help_text=subprocess.run([sys.executable,'-B','server/advisor_server.py','--help'],cwd=stage,check=True,timeout=60,capture_output=True,text=True).stdout
+        for flag in ('--host','--port','--device','--models-dir','--vocab-dir','--parent-pid'):
+            if not re.search(r'(?<![\w-])'+re.escape(flag)+r'(?![\w-])',help_text):
+                raise ValueError('新版推理服务缺少 Relay 启动参数：'+flag)
         (stage/ACTIVE_FILE).write_text(json.dumps(b,ensure_ascii=False,indent=2))
         require_idle()
         had_root=ROOT.exists()
@@ -1599,7 +1609,7 @@ if [ -f "$BOX/update-check.enabled" ] && command -v python >/dev/null; then
 fi
 while true; do
   clear 2>/dev/null || true
-  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.6 公测版' '══════════════════════════════════'
+  printf '\033[1;36m%s\033[0m\n' '══════════════════════════════════' '  ⚔  SpireBox · 安卓 AI 爬塔工具箱' '          v1.3.7 公测版' '══════════════════════════════════'
   printf '%s\n' '初始兼容组合：游戏 v0.114.0 / MOD v1.7.4 / 模型 v2.2' '本地推理 · 空闲 60 秒释放模型 · 非官方' ''
   printf '\033[1;32m%s\033[0m\n' '【 基础安装 】'
   printf '%s\n' ' 1. 一键安装基础运行环境（首次必选）' ' 2. 在线安装全部六角色（完整安装）' ' 3. 在线安装自选角色（按需安装）' ' 4. 网盘离线模型包导入（网速慢时选）' ''
