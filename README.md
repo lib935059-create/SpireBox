@@ -4,7 +4,8 @@
 
 **《杀戮尖塔2》安卓 AI 爬塔工具箱**
 
-![Version](https://img.shields.io/badge/version-v1.3.7--beta-blue)
+![Android](https://img.shields.io/badge/Android-v2.1.2-blue)
+![Termux](https://img.shields.io/badge/Termux-v1.3.7--beta-orange)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-green)
 ![Runtime](https://img.shields.io/badge/runtime-Termux-orange)
 
@@ -12,11 +13,21 @@
 
 </div>
 
-## 安卓版下载（v1.3.7-beta）
+## 安卓独立版下载（v2.1.2 · 首选）
 
-**[⬇ 下载 SpireBox 安卓版（spire-box.sh）](https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-box.sh)** ｜ [查看源码 / Download raw file](https://github.com/lib935059-create/SpireBox/blob/main/spire-box.sh)
+**[⬇ 下载 SpireBox-2.1.2-arm64.apk（92.1 MB）](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-arm64.apk)** ｜ [版本发布页 / Assets](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.1.2)
 
-这是 Android ARM64 / Termux 工具箱脚本，不是 APK。安装、使用和排障请阅读独立的 **[SpireBox-Docs 纯说明版](https://github.com/lib935059-create/SpireBox-Docs)**。
+适用于 Android 9+、ARM64 手机，无需 Termux、Root 或付费 API。当前为独立测试版。
+
+1. 安装 APK，打开「接入指南」并选择对应游戏版本（v0.115.0 对应 SpireAdvisor v1.9.0；v0.114.0 对应 v1.7.4）。
+2. 下载或导入角色模型，启动服务，等待「本机就绪」。
+3. 游戏 MOD 设置关闭「自动启停本地服务」，连接 `127.0.0.1:47800`，彻底退出游戏再重开。部分机型需要先开启游戏小窗。
+
+**[安卓独立版源码 ZIP](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-Source.zip)** ｜ [SHA-256 校验文件](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SHA256SUMS.txt) ｜ [纯说明版 SpireBox-Docs](https://github.com/lib935059-create/SpireBox-Docs)
+
+## 旧版 Termux 工具箱（v1.3.7-beta）
+
+[下载旧版 spire-box.sh](https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-box.sh) ｜ [查看源码](https://github.com/lib935059-create/SpireBox/blob/main/spire-box.sh)。下面的详细教程为 Termux 版说明；独立 APK 与 Termux 推理服务不可同时启动。
 
 独立 Termux 数字菜单，非 SpireAdvisor 官方安卓版本。免费分享，无需 Root、电脑常驻或付费 API。
 
