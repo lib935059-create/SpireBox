@@ -4,13 +4,19 @@
 
 **《杀戮尖塔2》安卓 AI 爬塔工具箱**
 
-![Version](https://img.shields.io/badge/version-v1.3.6--beta-blue)
+![Version](https://img.shields.io/badge/version-v1.3.7--beta-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-green)
 ![Runtime](https://img.shields.io/badge/runtime-Termux-orange)
 
 一键部署 · 自动唤醒 · 空闲释放模型 · 本地推理
 
 </div>
+
+## 安卓版下载（v1.3.7-beta）
+
+**[⬇ 下载 SpireBox 安卓版（spire-box.sh）](https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-box.sh)** ｜ [查看源码 / Download raw file](https://github.com/lib935059-create/SpireBox/blob/main/spire-box.sh)
+
+这是 Android ARM64 / Termux 工具箱脚本，不是 APK。安装、使用和排障请阅读独立的 **[SpireBox-Docs 纯说明版](https://github.com/lib935059-create/SpireBox-Docs)**。
 
 独立 Termux 数字菜单，非 SpireAdvisor 官方安卓版本。免费分享，无需 Root、电脑常驻或付费 API。
 
