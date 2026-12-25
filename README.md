@@ -7,11 +7,28 @@
 ![Android](https://img.shields.io/badge/Android-v2.1.2-blue)
 ![Termux](https://img.shields.io/badge/Termux-v1.3.7--beta-orange)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-green)
-![Runtime](https://img.shields.io/badge/runtime-Termux-orange)
+![Runtime](https://img.shields.io/badge/runtime-APK%20%7C%20Termux-orange)
 
 一键部署 · 自动唤醒 · 空闲释放模型 · 本地推理
 
 </div>
+
+## 选择安装方式
+
+SpireBox 有两种安装方式，共用本项目的发布入口。仓库首页的 `Shell` 语言标签来自 Termux 版代码，不代表安卓 APK 不存在。
+
+| 版本 | 适用设备 | 安装入口 | 源码 |
+|---|---|---|---|
+| 安卓独立版 v2.1.2（测试版，推荐优先尝试） | Android 9+ / ARM64，无需 Termux | [APK 直接下载](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-arm64.apk) | [独立版源码 ZIP](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-Source.zip) |
+| Termux 工具箱 v1.3.7-beta | Android ARM64 / Termux | [安装脚本](https://raw.githubusercontent.com/lib935059-create/SpireBox/main/spire-box.sh) | [main 分支](https://github.com/lib935059-create/SpireBox/tree/main) |
+
+**两种方式选一种使用。** 不要同时启动两套推理服务。
+
+## 项目文件在哪里？
+
+- [Releases → android-v2.1.2](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.1.2)：安卓 APK、独立版源码 ZIP、SHA-256 校验文件均在该发布的 Assets 中。安卓独立版源码应下载 `SpireBox-2.1.2-Source.zip`，不是 GitHub 自动生成的 Source code (zip/tar.gz)；自动生成的压缩包对应 Termux 仓库代码。
+- [Code → main](https://github.com/lib935059-create/SpireBox/tree/main)：Termux 工具箱源码、兼容清单和使用文档。
+- [SpireBox-Docs](https://github.com/lib935059-create/SpireBox-Docs)：独立说明仓库，只提供使用教程，不是 APK 源码仓库。
 
 ## 安卓独立版下载（v2.1.2 · 首选）
 
