@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="240" viewBox="0 0 1000 240" role="img" aria-labelledby="title description">
+<title id="title">SpireBox</title><desc id="description">Android local AI toolkit for Slay the Spire 2</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#141b2a"/><stop offset="1" stop-color="#293c51"/></linearGradient>
+  <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ed9c9"/><stop offset="1" stop-color="#5eafa1"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="1000" height="240" rx="22" fill="url(#bg)"/>
+<path d="M0 173L172 52 289 136 406 15M631 240l135-114 78 49L1000 32" fill="none" stroke="#4c677a" stroke-width="1.5" opacity=".35"/>
+<circle cx="924" cy="52" r="120" fill="#3b5963" opacity=".26"/>
+<g transform="translate(72 31)">
+  <rect x="6" y="26" width="112" height="152" rx="15" fill="#334c58" stroke="#7196a0" stroke-width="2" transform="rotate(-12 62 102)"/>
+  <rect x="77" y="26" width="112" height="152" rx="15" fill="#3b505d" stroke="#7196a0" stroke-width="2" transform="rotate(12 133 102)"/>
+  <rect x="43" y="0" width="110" height="169" rx="16" fill="#192c38" stroke="#a4dcca" stroke-width="3"/>
+  <path d="M63 137h70M74 132l6-35 10-12V67l8-10 8 10v18l10 12 6 35M87 66l11-34 11 34" fill="none" stroke="url(#card)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M87 11l11 13 11-13M92 149h12" fill="none" stroke="#d8b576" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="98" cy="105" r="5" fill="#d8b576"/>
+</g>
+<text x="316" y="103" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="68" fill="#f6f7f7" letter-spacing="-1">SpireBox</text>
+<text x="320" y="145" font-family="Arial, Helvetica, sans-serif" font-weight="500" font-size="23" fill="#b4d9d7" letter-spacing="2">ANDROID LOCAL AI TOOLKIT</text>
+<rect x="320" y="170" width="105" height="28" rx="14" fill="#9ed9c9"/>
+<text x="372" y="189" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#182b33">ARM64</text>
+<rect x="435" y="170" width="128" height="28" rx="14" fill="#354b5c" stroke="#6b8595"/>
+<text x="499" y="189" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#e4ecee">NO ROOT</text>
+</svg>
