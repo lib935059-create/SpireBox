@@ -1,0 +1,15 @@
+Same certificate, APK v2/v3 signatures, content digests, ZIP CRC, alignment verified
+private runtime layouts and external rejection PASS
+Dashboard JavaScript mocked DOM: offline, three modes, tower switch PASS
+42 difficulty/final-act combinations, changed seed and invalid states PASS
+mode switch, reward boundary, manual deny PASS
+APK, packaged V6 Java ↔ Python loopback PASS
+Packaged Java HUD + simulated game callbacks: registration once, card reward, map, hand, refresh, clear, reject malformed PASS
+Recovery continuity: same-run restore and manual, expired, unverified, changed peer or seed refusal PASS
+游戏已断开，AI 已停止。
+Simulated runner: live A11 attach, manual advice and command denial, combat, 3 disconnect retries into manual PASS
+Packaged standalone planner PASS: defence, lethal, cost, reward, map, unsupported role
+Ledger rotation, terminal filter, count once PASS
+Session bound mode switch and rejected changed seed PASS
+5dabfc963e9d0f3adcd6ecc6b3bb905835da6a5b7c04966806b4fae4b945d165  SpireBox-2.2.0-arm64.apk
+Mock libGDX bar: open/close, consume press/release, manual, double confirm, speed, wire serialization PASS

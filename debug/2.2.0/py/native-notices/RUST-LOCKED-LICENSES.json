@@ -1,0 +1,423 @@
+[
+  {
+    "crate": "autocfg-1.5.1",
+    "downloaded": true,
+    "checksum": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+    "license": "Apache-2.0 OR MIT",
+    "files": [
+      "autocfg-1.5.1/LICENSE-APACHE",
+      "autocfg-1.5.1/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "cc-1.6.0",
+    "downloaded": true,
+    "checksum": "f74872d07caf508b30a21f6836e7d7016a2eaf7d9ff4f48deaa58cd8a0407630",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "cc-1.6.0/LICENSE-APACHE",
+      "cc-1.6.0/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "crossbeam-deque-0.8.8",
+    "downloaded": true,
+    "checksum": "622f3fc73690be383c7214310406f28a90e6edeadc3cea882f9d71e495b9711a",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "crossbeam-deque-0.8.8/LICENSE-APACHE",
+      "crossbeam-deque-0.8.8/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "crossbeam-epoch-0.9.21",
+    "downloaded": true,
+    "checksum": "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "crossbeam-epoch-0.9.21/LICENSE-APACHE",
+      "crossbeam-epoch-0.9.21/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "crossbeam-utils-0.8.23",
+    "downloaded": true,
+    "checksum": "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "crossbeam-utils-0.8.23/LICENSE-APACHE",
+      "crossbeam-utils-0.8.23/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "either-1.18.0",
+    "downloaded": true,
+    "checksum": "252afb9ae5eaa683babdc6a068b3f5726eb19e05070c731f9b2a23a7c3e8ed34",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "either-1.18.0/LICENSE-APACHE",
+      "either-1.18.0/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "find-msvc-tools-0.1.14",
+    "downloaded": true,
+    "checksum": "aedcfb3409746eddb02b9e19ebda1c3394f759a152e48ee875a0844d1b955484",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "find-msvc-tools-0.1.14/LICENSE-APACHE",
+      "find-msvc-tools-0.1.14/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "heck-0.5.0",
+    "downloaded": true,
+    "checksum": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "heck-0.5.0/LICENSE-APACHE",
+      "heck-0.5.0/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "itoa-1.0.18",
+    "downloaded": true,
+    "checksum": "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "itoa-1.0.18/LICENSE-APACHE",
+      "itoa-1.0.18/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "libc-0.2.189",
+    "downloaded": true,
+    "checksum": "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "libc-0.2.189/LICENSE-APACHE",
+      "libc-0.2.189/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "libmimalloc-sys-0.1.49",
+    "downloaded": true,
+    "checksum": "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9",
+    "license": "MIT",
+    "files": [
+      "libmimalloc-sys-0.1.49/LICENSE.txt",
+      "libmimalloc-sys-0.1.49/c_src/mimalloc/v2/LICENSE",
+      "libmimalloc-sys-0.1.49/c_src/mimalloc/v3/LICENSE"
+    ]
+  },
+  {
+    "crate": "matrixmultiply-0.3.11",
+    "downloaded": true,
+    "checksum": "3f607c237553f086e7043417a51df26b2eb899d3caff94e6a67592ff992fedc7",
+    "license": "MIT/Apache-2.0",
+    "files": [
+      "matrixmultiply-0.3.11/LICENSE-APACHE",
+      "matrixmultiply-0.3.11/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "memchr-2.8.3",
+    "downloaded": true,
+    "checksum": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+    "license": "Unlicense OR MIT",
+    "files": [
+      "memchr-2.8.3/COPYING",
+      "memchr-2.8.3/UNLICENSE",
+      "memchr-2.8.3/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "mimalloc-0.1.52",
+    "downloaded": true,
+    "checksum": "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862",
+    "license": "MIT",
+    "files": [
+      "mimalloc-0.1.52/LICENSE.txt"
+    ]
+  },
+  {
+    "crate": "ndarray-0.17.2",
+    "downloaded": true,
+    "checksum": "520080814a7a6b4a6e9070823bb24b4531daac8c4627e08ba5de8c5ef2f2752d",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "ndarray-0.17.2/LICENSE-APACHE",
+      "ndarray-0.17.2/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "num-complex-0.4.6",
+    "downloaded": true,
+    "checksum": "73f88a1307638156682bada9d7604135552957b7818057dcef22705b4d509495",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "num-complex-0.4.6/LICENSE-APACHE",
+      "num-complex-0.4.6/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "num-integer-0.1.47",
+    "downloaded": true,
+    "checksum": "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "num-integer-0.1.47/LICENSE-APACHE",
+      "num-integer-0.1.47/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "num-traits-0.2.19",
+    "downloaded": true,
+    "checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "num-traits-0.2.19/LICENSE-APACHE",
+      "num-traits-0.2.19/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "numpy-0.29.0",
+    "downloaded": true,
+    "checksum": "6a5b15d63a5ff39e378daed0e1340d3a5964703ea9712eb09a0dc66fade996f4",
+    "license": "BSD-2-Clause",
+    "files": [
+      "numpy-0.29.0/LICENSE"
+    ]
+  },
+  {
+    "crate": "once_cell-1.21.4",
+    "downloaded": true,
+    "checksum": "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "once_cell-1.21.4/LICENSE-APACHE",
+      "once_cell-1.21.4/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "portable-atomic-1.15.0",
+    "downloaded": false,
+    "checksum": "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+  },
+  {
+    "crate": "portable-atomic-util-0.2.8",
+    "downloaded": false,
+    "checksum": "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
+  },
+  {
+    "crate": "proc-macro2-1.0.107",
+    "downloaded": true,
+    "checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "proc-macro2-1.0.107/LICENSE-APACHE",
+      "proc-macro2-1.0.107/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "pyo3-0.29.2",
+    "downloaded": true,
+    "checksum": "4688ddedf473e32662b9b067670129a8afb8c18e351482c70d62ba4a88171e8b",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "pyo3-0.29.2/LICENSE-APACHE",
+      "pyo3-0.29.2/LICENSE-MIT",
+      "pyo3-0.29.2/pyo3-runtime/LICENSE-APACHE",
+      "pyo3-0.29.2/pyo3-runtime/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "pyo3-build-config-0.29.2",
+    "downloaded": true,
+    "checksum": "f41027e41b4bd03f6e60f9f417fe24a6341a6bb744edd62b6f709f2a52ea30e9",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "pyo3-build-config-0.29.2/LICENSE-APACHE",
+      "pyo3-build-config-0.29.2/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "pyo3-ffi-0.29.2",
+    "downloaded": true,
+    "checksum": "e591a95526fead067432c3b3a33fc74770b87b1e04e73671090d9c2055a2b327",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "pyo3-ffi-0.29.2/LICENSE-APACHE",
+      "pyo3-ffi-0.29.2/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "pyo3-macros-0.29.2",
+    "downloaded": true,
+    "checksum": "73225868fc1cd84eef2c3c230ddb91273bf1de46aeb8a4248da76d32a0924a1c",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "pyo3-macros-0.29.2/LICENSE-APACHE",
+      "pyo3-macros-0.29.2/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "pyo3-macros-backend-0.29.2",
+    "downloaded": true,
+    "checksum": "571575aa3749fa6216757dd47d2a3e7ef360f329a40f0666a9fbd14889024952",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "pyo3-macros-backend-0.29.2/LICENSE-APACHE",
+      "pyo3-macros-backend-0.29.2/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "quote-1.0.47",
+    "downloaded": true,
+    "checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "quote-1.0.47/LICENSE-APACHE",
+      "quote-1.0.47/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "rawpointer-0.2.1",
+    "downloaded": true,
+    "checksum": "60a357793950651c4ed0f3f52338f53b2f809f32d83a07f72909fa13e4c6c1e3",
+    "license": "MIT/Apache-2.0",
+    "files": [
+      "rawpointer-0.2.1/LICENSE-APACHE",
+      "rawpointer-0.2.1/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "rayon-1.12.0",
+    "downloaded": true,
+    "checksum": "fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "rayon-1.12.0/LICENSE-APACHE",
+      "rayon-1.12.0/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "rayon-core-1.13.0",
+    "downloaded": true,
+    "checksum": "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "rayon-core-1.13.0/LICENSE-APACHE",
+      "rayon-core-1.13.0/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "rustc-hash-2.1.3",
+    "downloaded": true,
+    "checksum": "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d",
+    "license": "Apache-2.0 OR MIT",
+    "files": [
+      "rustc-hash-2.1.3/LICENSE-APACHE",
+      "rustc-hash-2.1.3/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "serde-1.0.229",
+    "downloaded": true,
+    "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "serde-1.0.229/LICENSE-APACHE",
+      "serde-1.0.229/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "serde_core-1.0.229",
+    "downloaded": true,
+    "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "serde_core-1.0.229/LICENSE-APACHE",
+      "serde_core-1.0.229/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "serde_derive-1.0.229",
+    "downloaded": true,
+    "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "serde_derive-1.0.229/LICENSE-APACHE",
+      "serde_derive-1.0.229/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "serde_json-1.0.157",
+    "downloaded": true,
+    "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "serde_json-1.0.157/LICENSE-APACHE",
+      "serde_json-1.0.157/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "shlex-2.0.1",
+    "downloaded": true,
+    "checksum": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "shlex-2.0.1/LICENSE-APACHE",
+      "shlex-2.0.1/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "syn-2.0.119",
+    "downloaded": true,
+    "checksum": "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "syn-2.0.119/LICENSE-APACHE",
+      "syn-2.0.119/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "syn-3.0.6",
+    "downloaded": true,
+    "checksum": "8593e8e72159ed2257d083c7a454a85cbf854f37a0966d8d483aff8c8a3ebcee",
+    "license": "MIT OR Apache-2.0",
+    "files": [
+      "syn-3.0.6/LICENSE-APACHE",
+      "syn-3.0.6/LICENSE-MIT"
+    ]
+  },
+  {
+    "crate": "target-lexicon-0.13.5",
+    "downloaded": true,
+    "checksum": "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca",
+    "license": "Apache-2.0 WITH LLVM-exception",
+    "files": [
+      "target-lexicon-0.13.5/LICENSE"
+    ]
+  },
+  {
+    "crate": "unicode-ident-1.0.26",
+    "downloaded": true,
+    "checksum": "d245f478577f809a851594d02313b640fb437e0bb33866753cff937863096954",
+    "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+    "files": [
+      "unicode-ident-1.0.26/LICENSE-APACHE",
+      "unicode-ident-1.0.26/LICENSE-MIT",
+      "unicode-ident-1.0.26/LICENSE-UNICODE"
+    ]
+  },
+  {
+    "crate": "zmij-1.0.23",
+    "downloaded": true,
+    "checksum": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+    "license": "MIT",
+    "files": [
+      "zmij-1.0.23/LICENSE-MIT"
+    ]
+  }
+]
