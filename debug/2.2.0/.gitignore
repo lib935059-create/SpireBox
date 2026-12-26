@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+/modclasses/
+/*.apk
+/test.p12
+/pass

@@ -11,7 +11,7 @@ def check_action(screen,cmd):
 with tempfile.TemporaryDirectory() as t:
  d=Path(t)
  jar=d/'mod.jar'
- with zipfile.ZipFile('SpireBox-2.2.0-arm64.apk') as z:jar.write_bytes(z.read('assets/CommunicationMod-template.jar'))
+ with zipfile.ZipFile('SpireBox-2.2.1-arm64.apk') as z:jar.write_bytes(z.read('assets/CommunicationMod-template.jar'))
  files={'com/badlogic/gdx/Application':'public interface Application{void postRunnable(Runnable r);}',
  'com/badlogic/gdx/Gdx':'public class Gdx{public static Application app=Runnable::run;}',
  'basemod/interfaces/ISubscriber' :'public interface ISubscriber{}',

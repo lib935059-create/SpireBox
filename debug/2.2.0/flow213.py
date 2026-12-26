@@ -28,7 +28,8 @@ def shadow(job,link):
  assert link.src.readline()==''
  (Path(job['out'])/'result.json').write_text(json.dumps({'ok':False,'why':'the game closed stdin'}))
  return 1
-def serve(j,key,status):
+def serve(j,key,status,*,accepted_timeout):
+ waits.append(accepted_timeout)
  status('connected')
  link=Link()
  gs=dict(seed=17,ascension_level=11,floor=23,rng={},room_phase='COMBAT',combat_state={},selfsts=dict(version=26,final_act=True),**{'class':'IRONCLAD'})
@@ -41,7 +42,7 @@ agent=module('agent',Link=Link,run_shadow=shadow)
 module('sts_bridge',agent=agent,recover=module('recover',Requests=Requests),advisor=module('advisor',Advisor=Advisor))
 module('sts_bridge.net',Net=types.SimpleNamespace(load=lambda *a,**kw:None))
 module('sts_bridge.seeds',get_string=str)
-commands=[]
+commands=[];waits=[]
 sock.serve_once=serve
 with tempfile.TemporaryDirectory() as d:
  root=Path(d)
@@ -49,5 +50,6 @@ with tempfile.TemporaryDirectory() as d:
  sb_engine.time.sleep=lambda n:None
  sb_engine.run()
  print(json.loads((root/'status.json').read_text())['message'])
+ assert waits==([120] if os.getenv("SB_STS1_RESTORED")=="1" else [None])+[120]*3,waits
  assert commands==['spirebox-canon 1','spirebox-hint 23~NONE~~play 1~','wait 3','spirebox-hint 0~~~clear~','play 1']*4,commands
  print("Simulated runner: live A11 attach, manual advice and command denial, combat, 3 disconnect retries into manual PASS")

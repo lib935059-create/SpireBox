@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as d:
  path.unlink()
  assert not p.permits('end') and not p.permits('gold')
  print('mode switch, reward boundary, manual deny PASS')
- apk=zipfile.ZipFile('SpireBox-2.2.0-arm64.apk')
+ apk=zipfile.ZipFile('SpireBox-2.2.1-arm64.apk')
  assert not apk.testzip()
  jar=Path(d)/'mod.jar';jar.write_bytes(apk.read("assets/CommunicationMod-template.jar"))
  payload=zipfile.ZipFile(io.BytesIO(apk.read("assets/sts1live.bin")))

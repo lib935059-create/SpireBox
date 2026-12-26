@@ -110,6 +110,8 @@ def validate_job(path):
 
 def serve_once(job_path, key_hex, *, status=lambda *args: None, accepted_timeout=120):
     """Bind only 127.0.0.1. Host/app must supply own validated pi3c10 files.
+    accepted_timeout=None is reserved for the initial user-started Android wait.
+    This affects accept() only. Authentication and in-game I/O remain bounded.
     No worker subprocess required, so an embedded Python service can use this.
     This function exclusively owns stdio during the run; invoke in a dedicated process.
     """
@@ -126,13 +128,13 @@ def serve_once(job_path, key_hex, *, status=lambda *args: None, accepted_timeout
         server.bind(("127.0.0.1",PORT))
         server.listen(1)
         status("waiting")
-        deadline=time.monotonic()+accepted_timeout
+        deadline=None if accepted_timeout is None else time.monotonic()+accepted_timeout
         rejected=0
         # Only one authenticated connection consumes this explicitly started
         # service. Stale/unauthenticated probes cannot start a run.
         while True:
-            remaining=deadline-time.monotonic()
-            if remaining<=0:
+            remaining=None if deadline is None else deadline-time.monotonic()
+            if remaining is not None and remaining<=0:
                 raise TimeoutError("No authenticated game connection before deadline")
             server.settimeout(remaining)
             conn,_=server.accept()

@@ -14,7 +14,7 @@ final class ExitReport {
     }
     static void mark(Context c){
         if(Build.VERSION.SDK_INT>=30){
-            try{c.getSystemService(ActivityManager.class).setProcessStateSummary("SpireBox-206".getBytes(StandardCharsets.UTF_8));}
+            try{c.getSystemService(ActivityManager.class).setProcessStateSummary("SpireBox-209".getBytes(StandardCharsets.UTF_8));}
             catch(RuntimeException ignored){}
         }
     }
@@ -24,7 +24,7 @@ final class ExitReport {
             for(ApplicationExitInfo item:c.getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(c.getPackageName(),0,24)){
                 if(!(c.getPackageName()+":sts1play").equals(item.getProcessName())&&!(c.getPackageName()+":engine").equals(item.getProcessName()))continue;
                 byte[] tag=item.getProcessStateSummary();
-                boolean thisBuild=tag!=null&&"SpireBox-206".equals(new String(tag,StandardCharsets.UTF_8));
+                boolean thisBuild=tag!=null&&"SpireBox-209".equals(new String(tag,StandardCharsets.UTF_8));
                 int code=item.getReason();
                 String name;
                 switch(code){
@@ -34,11 +34,17 @@ final class ExitReport {
                     case ApplicationExitInfo.REASON_CRASH:name="CRASH";break;
                     case ApplicationExitInfo.REASON_ANR:name="ANR";break;
                     case ApplicationExitInfo.REASON_SIGNALED:name="SIGNALED";break;
+                    case 17:name="MEMORY_LIMITER";break; // 37.2+, compile SDK 35
                     default:name="OTHER";
                 }
-                rows.put(new JSONObject().put("process",item.getProcessName()).put("timeMs",item.getTimestamp()).put("reason",name)
+                String desc=item.getDescription();
+                if(code==ApplicationExitInfo.REASON_OTHER&&desc!=null&&desc.contains("MemoryLimiter:AnonSwap"))
+                    name="MEMORY_LIMITER";
+                // Keep raw system descriptions (possibly including private paths) out of exports.
+                rows.put(new JSONObject().put("pid",item.getPid()).put("status",item.getStatus())
+                    .put("process",item.getProcessName()).put("timeMs",item.getTimestamp()).put("reason",name)
                     .put("code",code).put("importance",item.getImportance()).put("rssKB",item.getRss())
-                    .put("build",thisBuild?"206":"unmarked"));
+                    .put("build",thisBuild?"209":"unmarked"));
                 if(rows.length()>=4)break;
             }
             out.put("engineExitHistory",rows);

@@ -133,7 +133,11 @@ def run():
           "Game refused a command":"游戏拒绝指令，已停止。",
           "Blocked repeated or unexpected start":"拒绝重复或意外开局。",
           "No validated game state":"收不到有效游戏状态，已停止。"}
-        if isinstance(exc,TimeoutError):return "等待本机游戏连接超时（未接入）。打开紫水晶、检查两个 MOD 是否启用且使用新版配对；请重试。"
+        if isinstance(exc,TimeoutError):
+            if msg=="等待游戏开局超时":return "已连接游戏，但等待开局超时。请重新启动服务。"
+            if readers and readers[0].error=="Authenticated game state timed out":
+                return errors[readers[0].error]
+            return "等待本机游戏连接超时。请检查紫水晶与配对 MOD，然后手动启动。"
         if msg in errors:return errors[msg]
         return f"{type(exc).__name__}: {clean(msg,350)}"
     try:
@@ -323,7 +327,8 @@ def run():
             status("repairing","游戏状态不同，正在安全读取实际状态并核验…")
             return True
         agent.Link.canon_request=canon_request
-        phase_text={"waiting":"打开紫水晶进入游戏，等待连接（120 秒）",
+        restored=os.environ.get("SB_STS1_RESTORED")=="1"
+        phase_text={"waiting":"等待紫水晶连接。首次连接不限时，不玩时请停止服务。",
                     "pair_rejected":"收到连接，但认证失败。请检查是否启用了旧版或非本机配对 MOD；仍在等待正确连接。",
                     "connected":"配对认证成功，等待当前游戏状态。",
                     "closed":"连接已关闭，核对结果中…"}
@@ -350,7 +355,11 @@ def run():
                 atomic_json(j,dict(job,out=str(out)))
                 gc.collect()
             try:
-                rc=sts1_socket.serve_once(j,key,status=wire_status)
+                # Only an explicit first launch may wait indefinitely. The user can
+                # stop it from the dashboard or notification, even during accept().
+                bounded=restored or attempt>0
+                if bounded:phase_text["waiting"]="等待游戏重新连接（最多 120 秒）"
+                rc=sts1_socket.serve_once(j,key,status=wire_status,accepted_timeout=120 if bounded else None)
                 result=read_small_json(out/"result.json")
                 outcome=completed_result(result,rc,readers)
                 break

@@ -45,8 +45,38 @@ nav button{border-radius:23px;color:#5a6879;max-width:none;padding:5px 2px;min-h
 #runlist b{color:#197266}#runlist b.loss{color:#a84b32}
 #liveLine{color:#476583;font-size:13px;margin:10px 0 0}
 #resultText{font-size:21px;font-weight:700;color:#182e48}
+#backgroundHelp{display:flex;align-items:center;gap:6px;padding:0 12px;min-height:44px;border-radius:24px;color:#164ea4;background:#fff;border:1px solid #d4e1f6;font-size:13px}
+.batteryIcon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bgGuide{padding:0;border:0;border-radius:26px;width:min(440px,calc(100% - 28px));max-width:none;max-height:calc(100% - 32px);color:#18263d;background:#fff;box-shadow:0 16px 72px #071d4e38;overscroll-behavior:contain}
+#bgGuide::backdrop{background:#09183280}
+.guideBody{padding:22px}.guideTop{display:flex;align-items:center;gap:11px;color:#1559c0;font-size:14px;font-weight:600}
+.guideTop span{display:grid;place-items:center;background:#e9f2ff;border-radius:15px;width:44px;height:44px}
+.guideTop svg{width:28px;height:28px}
+#bgTitle{margin:16px 0 6px;font-size:22px;line-height:1.35}
+.guideBody p{color:#4b5e74;font-size:14px;line-height:1.6;margin:0}
+.guidePath{background:#eff5ff;border-radius:16px;margin:17px 0 14px;padding:14px}
+.guidePath b{display:block;color:#134ca6;font-size:14px;margin:0 0 6px}.guidePath p{color:#193858}
+.guideBody .guideNote{font-size:13px;color:#586b81}
+#bgGuide .main{margin:20px 0 3px;min-height:48px;font-size:15px}
+#dismissGuide{display:block;width:100%;color:#365071;font-size:14px}
+#bgWarning{display:flex;align-items:center;gap:10px;margin:12px 0;background:#fff1de;border-radius:16px;padding:10px 14px;color:#743b00;font-size:13px}
+#bgWarning button{flex:none;padding:0 6px;color:#874100;text-decoration:underline}
+@media(max-width:360px),(max-height:450px){.guideBody{padding:16px}#bgTitle{font-size:20px}.guidePath{margin:12px 0}#backgroundHelp{padding:0 9px}}
+@media(max-height:450px) and (min-width:550px){#bgGuide{width:min(680px,calc(100% - 24px))}.guideBody{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.guideButtons{grid-column:1/-1;display:flex;flex-direction:row-reverse;align-items:center;gap:10px;margin-top:10px}#bgGuide .main{margin:0}.guidePath{margin-top:0}}
 </style></head>
-<body><main><header><div><b>SpireBox</b><small class="release-line">双塔控制中心 · 2.2.0 测试版</small></div></header>
+<body><main><header><div><b>SpireBox</b><small class="release-line">双塔控制中心 · 2.2.1 测试版</small></div>
+<button id="backgroundHelp" aria-haspopup="dialog" onclick="openGuide()"><svg class="batteryIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="17" height="12" rx="3"/><path d="M22 10v4M11.5 9l-3 3h4l-3 3"/></svg>后台设置</button></header>
+<dialog id="bgGuide" aria-labelledby="bgTitle" aria-describedby="bgIntro" oncancel="event.preventDefault();closeGuide(false)">
+ <div class="guideBody">
+  <div><div class="guideTop"><span><svg class="batteryIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="17" height="12" rx="3"/><path d="M22 10v4M11.5 9l-3 3h4l-3 3"/></svg></span>后台运行设置</div>
+  <h2 id="bgTitle">让 AI 在后台继续运行</h2>
+  <p id="bgIntro">关闭小窗后，手机可能暂停后台推理。使用本机模型时，建议允许 SpireBox 在后台运行。</p></div>
+  <div><div class="guidePath"><b id="bgDevice">手机设置</b><p id="bgSteps"></p></div>
+  <p class="guideNote">下方按钮会打开应用信息，具体选项因机型而异。放宽限制可能增加耗电。如果仍会暂停，可在控制台开启游戏小窗。</p></div>
+  <div class="guideButtons"><button id="openSettings" class="main" onclick="closeGuide(true)">打开应用信息　↗</button>
+  <button id="dismissGuide" onclick="closeGuide(false)">暂时跳过</button></div>
+ </div>
+</dialog>
 <div id="job"></div>
 <section class="on">
 
@@ -55,8 +85,9 @@ nav button{border-radius:23px;color:#5a6879;max-width:none;padding:5px 2px;min-h
 <div class="hero-top"><div class="eyebrow" id="engineLabel">塔2 · 本机推理</div><button id="badge" onclick="act('selectMode')">选择版本　▾</button></div><div><h1 id="title">准备中</h1><div id="hint"></div></div>
 <div class="only1" hidden><div id="pilot"><button onclick="act('mode',0)">手动辅助</button><button onclick="act('mode',1)">自动战斗</button><button onclick="act('mode',2)">全程托管</button></div><div id="tip"></div></div>
 <button class="main" id="start" onclick="power()">启动服务</button></div>
-<button class="secondary full only1" id="abort1" hidden onclick="act('stop')">停止连接</button><button class="secondary full" id="mini" style="display:none;margin-top:12px" onclick="act('mini')">开启游戏小窗　↗</button>
+<button class="secondary full only1" id="abort1" hidden onclick="act('stop')">停止连接</button><button class="secondary full" id="mini" style="display:none;margin-top:12px" onclick="act('mini')">开启游戏小窗（可选）　↗</button>
 <div class="only1" id="localCard" hidden><b>游戏内轻量辅助</b><p>只需首次导入新版 MOD。无需启动盒子服务，在塔一顶部点「轻量模式」即可开启。按规则提示，不自动出牌。</p><button id="setupLite" onclick="act('pair')">管理配对 MOD</button></div>
+<div id="bgWarning" hidden><span>关掉小窗后 AI 停了？检查后台耗电设置，或保留游戏小窗。</span><button onclick="openGuide()">查看方法</button></div>
 <div id="liveLine"></div>
 <div class="row"><h2>连接状态</h2><span class="tag" id="version"></span></div>
 <div class="box"><article><div><strong id="g">0</strong><span id="gLabel">游戏握手</span></div><div><strong id="i">0</strong><span id="iLabel">推理回包</span></div><div><strong id="lag">—</strong><span id="lagLabel">耗时 ms</span></div><div><strong id="statModel">0 / 6</strong><span id="modelCountLabel">模型可用</span></div></article>
@@ -66,7 +97,7 @@ nav button{border-radius:23px;color:#5a6879;max-width:none;padding:5px 2px;min-h
 <div id="warn" class="status"></div>
 <div id="recovery" class="status"></div>
 <button id="cancelRecovery" class="secondary full" hidden onclick="act('stop')">取消自动恢复</button>
-<div class="only1 box help" hidden><h3>本机接入</h3><p id="pairLine">请重新导出并替换 2.2.0 配对通信 MOD。</p><button id="pairSetup" class="secondary full" onclick="act('pair')">配对与 MOD 管理</button><p>普通模式与终章模式须匹配当前档位终章解锁状态；仅选已解锁进阶。不修改存档或解锁。</p></div>
+<div class="only1 box help" hidden><h3>本机接入</h3><p id="pairLine">已使用 2.2.0 的 V6 配对 MOD 可继续使用。</p><button id="pairSetup" class="secondary full" onclick="act('pair')">配对与 MOD 管理</button><p>普通模式与终章模式须匹配当前档位终章解锁状态；仅选已解锁进阶。不修改存档或解锁。</p></div>
 <div class="row"><h2 id="eventTitle">快速接入</h2><button id="copy" onclick="act('report')">复制诊断</button></div>
 <div id="events" class="box events"></div>
 <div id="tips" class="box only2" onclick="go(2)"><div class="steps"><span>1</span><div><b>准备模型和 MOD</b><small>导入角色模型，再将 MOD 加入启动器。</small></div>›</div><div class="steps"><span>2</span><div><b>开始单人对局</b><small>等待本机就绪，再打开游戏。</small></div>›</div></div>
@@ -82,23 +113,47 @@ nav button{border-radius:23px;color:#5a6879;max-width:none;padding:5px 2px;min-h
 <div class="box help" id="list"></div>
 <p class="help" id="modelNote">模型来自 YuuLuo 的 GitHub 发布页。应用按 SHA-256 校验后才会保存。卸载应用会清除应用内的模型，请保留原文件。</p>
 <button class="secondary full" onclick="go(0)">返回控制台</button></div></section>
-<section><div class="only1" hidden><h2>塔1游戏接入</h2><div class="box"><h3>01　首次配对</h3><p>导出 SelfStsBridge 和设备配对版 CommunicationMod，导入紫水晶并启用，替换旧通信 MOD。设备配对持久有效；勿分享私人 JAR。</p><button class="secondary full" onclick="act('pair')">配对及导出 MOD</button></div>
-<div class="box help"><h3>02　正常进入游戏</h3><p>轻量模式直接进游戏，展开顶部控件并点开启。完整模型先在盒子启动 pi3c10，再进入铁甲战士对局。需要时保留画中画。</p></div>
+<section><div class="box help"><h3>切回游戏后没有响应？</h3><p>先允许 SpireBox 在后台运行。vivo / iQOO 用户请在「后台耗电管理」中选择「允许后台高耗电」。仍有中断时可保留画中画。塔一轻量辅助无需此设置。</p><button class="link" onclick="openGuide()">查看后台设置步骤　›</button></div>
+<div class="only1" hidden><h2>塔1游戏接入</h2><div class="box"><h3>01　首次配对</h3><p>导出 SelfStsBridge 和设备配对版 CommunicationMod，导入紫水晶并启用，替换旧通信 MOD。设备配对持久有效；勿分享私人 JAR。</p><button class="secondary full" onclick="act('pair')">配对及导出 MOD</button></div>
+<div class="box help"><h3>02　正常进入游戏</h3><p>轻量模式直接进游戏，展开顶部控件并点开启。完整模型先在盒子启动 pi3c10，再进入铁甲战士对局。首次手动启动后，盒子会等待游戏连接。不玩时请在控制台或通知栏停止服务。</p></div>
 <div class="box help"><h3>03　选择操作方式</h3><p>连接完整模型后点顶部横条，战斗或托管需在 3 秒内点同一模式两次。点辅助返回手动，点最右侧调节出牌速度。未同步时请手动玩到下一个稳定画面。手动模式支持卡牌和路线标记。</p></div>
 <div class="box help"><h3>连接异常？</h3><p>确认旧版服务已停止，重新导出本版通信 MOD 并替换旧版。画中画不可用时请允许系统画中画权限或使用系统小窗。可在控制台复制诊断。</p></div></div><div class="only2" hidden>
 <div class="box help"><b id="selectedTower2">当前游戏版本</b><button class="link" onclick="act('selectMode')"> 切换　▾</button></div>
 <div class="box"><h3>01　导出匹配的 MOD</h3><p>将内置的官方 ZIP 保存到下载目录。完全退出游戏，在启动器的「模组」里关闭旧版，导入 ZIP 并启用。已装对版本可跳过。</p><button id="export" class="secondary full" onclick="act('mod')">导出 MOD</button></div>
-<div class="box help"><h3>02　打开本机服务</h3><p>准备好至少一个角色模型。回到控制台启动服务，等显示「本机就绪」再进游戏。全屏游戏容易断开时，先点「开启游戏小窗」，再回游戏。可拖动画中画查看回包数。若系统不支持，试用手机自带小窗。关闭小窗后服务仍会运行，结束游戏后请手动停止。</p><button class="link" onclick="go(1)">管理角色模型　›</button></div>
+<div class="box help"><h3>02　打开本机服务</h3><p>准备好至少一个角色模型。回到控制台启动服务，等显示「本机就绪」再进游戏。全屏游戏容易断开时，先点「开启游戏小窗」，再回游戏。可拖动画中画查看回包数。若系统不支持，试用手机自带小窗。关窗后如果推理暂停，请检查后台耗电设置。结束游戏后请手动停止服务。</p><button class="link" onclick="go(1)">管理角色模型　›</button></div>
 <div class="box help"><h3>03　设置 SpireAdvisor</h3><p>关闭「自动启停本地服务」，地址为 127.0.0.1:47800。改过这个开关时完全重开游戏。需要自动操作时开启「自动爬塔」。希望主菜单自动开局，再打开「结算后自动开新局」，选择已安装的角色并关闭弹窗。已有存档会优先继续。</p></div>
-<div class="box help"><h3>出现自动重连？</h3><p>确认只运行一个推理服务，并允许 SpireBox 在后台运行。内存紧张时系统可能结束本机推理进程，系统重新启动服务后会再次加载模型。5 分钟内最多自动恢复 3 次，强行停止后需手动启动。为减少中断，请在系统应用信息里允许后台高耗电/不限制，并在最近任务里锁定 SpireBox、避免一键清理。主菜单没有推理请求很正常。打开单人战斗后仍无回包，可回到控制台复制诊断信息。</p><button class="link" onclick="act('battery')">打开应用后台设置</button> <button class="link" onclick="act('report')">复制诊断摘要</button></div>
-<div class="fine">SpireBox 2.2.0 · ARM64 · 社区工具<br>SpireAdvisor / SpireNet by YuuLuo<br><button class="link" onclick="act('license')">保存第三方许可与声明</button></div></div></section>
+<div class="box help"><h3>出现自动重连？</h3><p>确认只运行一个推理服务，并允许 SpireBox 在后台运行。内存紧张时系统可能结束本机推理进程，系统重新启动服务后会再次加载模型。5 分钟内最多自动恢复 3 次，强行停止后需手动启动。为减少中断，请在系统应用信息里允许后台高耗电/不限制，并在最近任务里锁定 SpireBox、避免一键清理。主菜单没有推理请求很正常。打开单人战斗后仍无回包，可回到控制台复制诊断信息。</p><button class="link" onclick="openGuide()">查看后台设置</button> <button class="link" onclick="act('report')">复制诊断摘要</button></div>
+<div class="fine">SpireBox 2.2.1 · ARM64 · 社区工具<br>SpireAdvisor / SpireNet by YuuLuo<br><button class="link" onclick="act('license')">保存第三方许可与声明</button></div></div></section>
 </main>
 <nav><button class="sel" onclick="go(0)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="10" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="17" width="7" height="4" rx="2"/></svg>控制台</button><button onclick="go(1)"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>模型</button><button onclick="go(2)"><svg viewBox="0 0 24 24"><path d="M4 4h11a4 4 0 0 1 4 4v12H7a3 3 0 0 1-3-3zM4 17c0-2 1-3 3-3h12M8 8h6"/></svg>接入指南</button></nav>
 <script>
 const $=s=>document.getElementById(s),set=(s,v)=>$(s).textContent=v,all=s=>Array.from(document.querySelectorAll(s));
 let cur=0,st={},total=0;
 function go(n){cur=n;all("section").forEach((s,i)=>s.classList.toggle("on",i==n));all("nav button").forEach((s,i)=>s.classList.toggle("sel",i==n));scrollTo(0,0)}
-function homePage(){if(cur){go(0);return true}return false}
+let guideOffered=false;
+function openGuide(first=false){
+ const d=$('bgGuide');
+ if(d.open)return;
+ guideOffered=true;
+ set('bgDevice',st.vivo?'vivo / iQOO · 后台耗电管理':'在手机设置中找到 SpireBox');
+ set('bgSteps',st.vivo?'设置 → 电池 → 后台耗电管理 → SpireBox → 允许后台高耗电。找不到时，搜索“后台高耗电”。':'打开「电池」或「应用耗电」，选择「允许后台运行」或「不限制」。vivo / iQOO 请搜索“后台高耗电”。');
+ set('dismissGuide',first?'暂时跳过':'返回');
+ d.showModal();
+}
+function closeGuide(settings){
+ const d=$('bgGuide');
+ if(!d.open)return;
+ d.close();
+ act(settings?'battery':'guideSeen');
+}
+function backgroundHelp(s){
+ const dropped=s.tower==2?s.interrupted||/服务已中断/.test(s.msg||''):
+    s.phase=='closed'||/游戏(连接)?已断开|长时间未收到游戏状态/.test(s.msg||'');
+ $('bgWarning').hidden=!dropped;
+ if(!guideOffered&&s.guideSeen===false&&s.phase==='off'&&!s.running&&!s.probeActive&&!s.progress&&!s.interrupted&&!dropped)
+    openGuide(true);
+}
+function homePage(){if($('bgGuide').open){closeGuide(false);return true}if(cur){go(0);return true}return false}
 function act(op,i=0){Box.act(op,i);setTimeout(refresh,150)}
 function power(){if(st.running)act("stop");else if(st.tower==1||total)act("start");else go(1)}
 const labels=['铁甲战士','静默猎手','储君','亡灵契约师','故障机器人','愚者'],ids=['IRONCLAD','SILENT','REGENT','NECROBINDER','DEFECT','FOOL'];
@@ -139,17 +194,17 @@ function refresh(){
  total=s.installed.filter(Boolean).length;
  let one=s.tower==1,locked=s.running||s.interrupted||!!s.progress||s.probeActive,old=s.target=='1.7.4',ready=s.running&&s.phase=='ready',online=ready&&s.online>0,fail=s.phase=='error',busy=s.running&&!ready;
  all('.only1').forEach(x=>x.hidden=!one);all('.only2').forEach(x=>x.hidden=one);
- summary(s,one);$('badge').disabled=!!locked;
+ summary(s,one);backgroundHelp(s);$('badge').disabled=!!locked;
  set('engineLabel',(one?'塔1':'塔2')+' · 本机推理');
  set('endpoint',one?'127.0.0.1:47801':'127.0.0.1:47800');
  set('modelCountLabel',one?'内置模型':'模型可用');set('gLabel','游戏握手');set('iLabel',one?'动作指令':'推理回包');set('lagLabel',one?'耗时（未测）':'耗时 ms');
  if(one){
    let mode=s.mode||0;
-   all('#pilot button').forEach((b,i)=>{b.disabled=!s.synced&&i>0||!s.online;b.classList.toggle('on',i===mode);b.setAttribute("aria-pressed",i===mode)});
+   all('#pilot button').forEach((b,i)=>{b.disabled=!s.live||!s.online||(!s.synced&&i>0);b.classList.toggle('on',i===mode);b.setAttribute("aria-pressed",i===mode)});
    set("tip",s.synced?["游戏内高亮推荐卡牌与路线，由你操作","战斗结束后由你选择奖励与路线","AI 将操作战斗、奖励、商店和路线"][mode]:"同步对局后可切换模式 · 默认由你操作");
    $('pairSetup').disabled=$('selfcheckButton').disabled=!!locked;
    set('selfcheck',s.selfcheck||'本机尚未自检');set('modelIntegrity',s.phase=='error'?'需查看诊断':['waiting','connected','awaiting_user','starting_run','playing','recovering','repairing','pair_rejected'].includes(s.phase)?'本次校验通过':'已内置');
-   set('pairLine',s.paired?'升级后请重新导出配对通信 MOD 并替换旧版。':'请重新导出并替换 2.2.0 配对通信 MOD。');
+   set('pairLine',s.paired?'可沿用 2.2.0 的本机 V6 配对 MOD，旧协议需重新导出。':'已使用 2.2.0 的 V6 配对 MOD 可继续使用。');
    $('mini').style.display=s.live?'block':'none';
    $('cancelRecovery').hidden=!s.interrupted;$('cancelRecovery').style.display=s.interrupted?'block':'none';
    set('recovery',s.interrupted?'请先取消塔2自动恢复，再启动塔1。':'');

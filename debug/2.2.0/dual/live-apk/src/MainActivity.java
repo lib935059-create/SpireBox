@@ -25,8 +25,8 @@ public class MainActivity extends Activity {
     SharedPreferences prefs;
     volatile String version;
     volatile long starting,starting1;
-    int tower=1;
-    String startSession1="";
+    volatile int tower=1;
+    volatile String startSession1="";
     static volatile String progress="";
     static final ExecutorService pool=Executors.newSingleThreadExecutor();
     static final int PICK=30,MODNEW=31,MODOLD=32,LICENSE=33,DIAG=34;
@@ -109,10 +109,30 @@ public class MainActivity extends Activity {
             return "自检未通过；可重新检测";
         }catch(Exception e){return "本机尚未自检";}
     }
+    private static final String GUIDE_SEEN="backgroundGuideSeen";
+    private boolean isVivo(){
+        String brand=(Build.BRAND+" "+Build.MANUFACTURER).toLowerCase(Locale.ROOT);
+        return brand.contains("vivo")||brand.contains("iqoo");
+    }
+    private void openBatterySettings(){
+        // Public Android settings only. The OEM switch itself is not readable here.
+        try{
+            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package",getPackageName(),null)));
+            return;
+        }catch(ActivityNotFoundException|SecurityException unavailable){}
+        try{
+            startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+            say("请在系统设置中搜索「后台耗电管理」或「应用耗电」");
+        }catch(ActivityNotFoundException|SecurityException unavailable){
+            say("请手动打开手机设置，在电池管理中找到 SpireBox");
+        }
+    }
     JSONObject common(JSONObject s)throws Exception{
         JSONArray a=new JSONArray();
         for(int i=0;i<rows.length();i++)a.put(file(i).isFile()?file(i).length():0L);
         return s.put("installed",a).put("tower",tower)
+                .put("guideSeen",prefs.getBoolean(GUIDE_SEEN,false)).put("vivo",isVivo())
                 .put("paired",new PairStore(this).load()!=null).put("selfcheck",selfCheck())
                 .put("probeActive",!Sts1LiveService.busy(this)&&Sts1LabActivity.busy(this));
     }
@@ -126,7 +146,7 @@ public class MainActivity extends Activity {
         if(m.contains("Canonical recovery"))return "游戏状态未能安全同步，已停止；请复制诊断。";
         if(m.contains("Open the stable main menu")||m.contains("Main menu no longer stable")||m.contains("Main menu has not settled"))return "请返回紫水晶稳定主菜单，停止后重试。";
         if(m.contains("Unable to verify")||m.contains("Cannot verify"))return "游戏档位或解锁状态无法安全确认，已停止。请复制诊断。";
-        if(m.contains("等待本机游戏连接超时"))return "未收到游戏连接；请检查配对 MOD、紫水晶主菜单后重试。";
+        if(m.contains("等待本机游戏连接超时"))return "未能重新连接。请检查游戏与配对 MOD，然后手动启动。";
         if(m.contains("认证失败"))return "配对不匹配，请确认使用本机导出的新版通信 MOD。";
         return m;
     }
@@ -192,6 +212,12 @@ public class MainActivity extends Activity {
         }
     }
     void action(String op,int i)throws Exception{
+        // Settings and help stay accessible during both engines' sessions.
+        if("battery".equals(op)||"guideSeen".equals(op)){
+            prefs.edit().putBoolean(GUIDE_SEEN,true).apply();
+            if("battery".equals(op))openBatterySettings();
+            return;
+        }
         if("selectMode".equals(op)){
             if(active()||plan.requested()||!progress.isEmpty()){say("请先停止当前服务、自检或恢复任务");return;}
             String[] choices={"塔1 · Apotheosis","塔2 · 0.115.0","塔2 · 0.114.0"};
@@ -208,7 +234,7 @@ public class MainActivity extends Activity {
                     editor.apply();dialog.dismiss();
                 }).setNegativeButton("取消",null).show();return;
         }
-        if("mode".equals(op)){
+        if("tower".equals(op)){
             if(i!=1&&i!=2)return;
             if(active()||plan.requested()||!progress.isEmpty()){say("请先停止当前服务、自检或恢复任务");return;}
             tower=i;prefs.edit().putInt("tower",i).apply();return;
@@ -216,6 +242,7 @@ public class MainActivity extends Activity {
         if(("report".equals(op)||"exportdiag".equals(op))&&tower==1){
             JSONObject st=state();st.remove("installed");st.remove("progress");
             for(String k:new String[]{"msg","detail"})if(st.has(k))st.put(k,redactDiagnosticText(st.optString(k)));
+            st.put("capturedMs",System.currentTimeMillis());
             ExitReport.add(this,st);st.put("diagnostic",latestSts1Diagnostic());
             String content=st.toString(1);
             if("exportdiag".equals(op)){
@@ -228,9 +255,18 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        if("mode".equals(op)&&tower==1&&Sts1LiveService.busy(this)){
+        if("mode".equals(op)){
+            if(i<0||i>2||tower!=1||!Sts1LiveService.busy(this))return;
             JSONObject data=new JSONObject(EngineService.read(new FileInputStream(new File(Sts1LiveService.home(this),"status.json"))));
-            startService(Sts1LiveService.control(this,data.getString("session"),i));return;
+            String sid=data.optString("session");
+            if(!sid.matches("[0-9a-f-]{36}")||(!startSession1.isEmpty()&&!startSession1.equals(sid))){
+                say("会话已更换，请等面板刷新");return;
+            }
+            if(i>0&&(!data.optBoolean("connected")||!data.optBoolean("synced"))){
+                say("请等待当前对局同步");return;
+            }
+            // The service independently checks session identity, mode and synchronization.
+            startService(Sts1LiveService.control(this,sid,i));return;
         }
         if("mini".equals(op)&&tower==1){
             if(!Sts1LiveService.busy(this)){say("请先启动塔1本机服务");return;}
@@ -279,7 +315,7 @@ public class MainActivity extends Activity {
             s.put("lastRecordedAttempts",plan.previousAttempts()).put("capturedMs",System.currentTimeMillis());
             try{s.put("lastWindow",new JSONObject(EngineService.read(new FileInputStream(new File(getFilesDir(),"last-mini.json")))));}catch(Exception ignored){}
             ExitReport.add(this,s);
-            ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("SpireBox", "SpireBox Android 2.1.3\n"+s.toString(1)));
+            ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("SpireBox", "SpireBox Android 2.2.1\n"+s.toString(1)));
             say("诊断摘要已复制");return;
         }
         if("stop".equals(op)){
@@ -293,10 +329,6 @@ public class MainActivity extends Activity {
             Intent j=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(notice?"text/plain":"application/zip").putExtra(Intent.EXTRA_TITLE,notice?"SpireBox-Notices.txt":catalog.getJSONObject("bundles").getJSONObject(version).getString("zip"));
             startActivityForResult(j,notice?LICENSE:version.equals("1.9.0")?MODNEW:MODOLD);return;
-        }
-        if("battery".equals(op)){
-            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
-            return;
         }
         if(active()||progress.length()>0){say("请先停止服务或等待当前任务完成");return;}
         if(plan.requested()&&!"start".equals(op)){say("请先取消自动恢复，再管理版本或模型");return;}
@@ -337,12 +369,6 @@ public class MainActivity extends Activity {
         }
         startSts1();
     }
-    void openMeter(boolean one,String id,int n){
-        if(isFinishing()||isDestroyed()||!hasWindowFocus()&&n>6)return;
-        if(hasWindowFocus()&&(one?Sts1LiveService.busy(this):EngineService.active(this))){
-            try{startActivity(new Intent(this,one?Sts1MiniActivity.class:MiniActivity.class).putExtra("session",id));}catch(Exception e){say("请手动开启游戏小窗");}
-        }else if(n<20)root.postDelayed(()->openMeter(one,id,n+1),250);
-    }
     void startSts1(){
         if(tower!=1||active()||plan.requested()||!progress.isEmpty())return;
         String key=new PairStore(this).load();
@@ -351,7 +377,6 @@ public class MainActivity extends Activity {
             startSession1=UUID.randomUUID().toString();starting1=SystemClock.elapsedRealtime()+7000;
             startForegroundService(new Intent(this,Sts1LiveService.class).setAction("start")
                 .putExtra("session",startSession1).putExtra("key",key).putExtra("consent",true));
-            openMeter(true,startSession1,0);
         }catch(Exception e){starting1=0;say("塔1启动失败："+e.getClass().getSimpleName());}
     }
     void startEngine(){
@@ -362,7 +387,7 @@ public class MainActivity extends Activity {
         starting=SystemClock.elapsedRealtime()+4500;
         try{
             String session=plan.begin(version);
-            startForegroundService(new Intent(this,EngineService.class).putExtra("session",session));openMeter(false,session,0);
+            startForegroundService(new Intent(this,EngineService.class).putExtra("session",session));
         }
         catch(Exception e){plan.cancel();starting=0;say("启动失败 · "+e.getClass().getSimpleName());}
     }

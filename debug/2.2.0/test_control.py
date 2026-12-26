@@ -20,11 +20,14 @@ with tempfile.TemporaryDirectory() as d:
  assert calls==[2]
  print('Session bound mode switch and rejected changed seed PASS')
  jar=Path(d)/'mod.jar'
- with zipfile.ZipFile('SpireBox-2.2.0-arm64.apk') as z:
+ with zipfile.ZipFile('SpireBox-2.2.1-arm64.apk') as z:
   jar.write_bytes(z.read('assets/CommunicationMod-template.jar'))
   assert z.read('assets/sb_engine.py')==Path('dual/live-apk/assets/sb_engine.py').read_bytes()
-  assert '2.2.0-pilot'.encode('utf-16le') in z.read('AndroidManifest.xml')
-  assert b'sts1-live-v6' in z.read('classes.dex')
+  assert '2.2.1-pilot'.encode('utf-16le') in z.read('AndroidManifest.xml')
+  dex=z.read('classes.dex')
+  for field in (b'sts1-live-v7',b'backgroundGuideSeen',b'SB_STS1_RESTORED',b'SpireBox-209'):
+   assert field in dex
+  assert b'\x08\x00\x00\x10'+(209).to_bytes(4,'little') in z.read('AndroidManifest.xml')
   with zipfile.ZipFile(io.BytesIO(z.read('assets/sts1live.bin'))) as f:assert f.read('ledger.py')==Path('py/ledger.py').read_bytes()
  subprocess.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-cp',str(jar),'-d',d,'PocketTest.java'],check=True)
  subprocess.run(['java','-cp',d+':'+str(jar),'communicationmod.loopback.PocketTest'],check=True)

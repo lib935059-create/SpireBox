@@ -1,10 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.spirebox.mobile" android:versionCode="208" android:versionName="2.2.0-pilot">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.spirebox.mobile" android:versionCode="209" android:versionName="2.2.1-pilot">
  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
- <application android:label="SpireBox 2.2.0" android:icon="@drawable/mark" android:theme="@style/Theme" android:allowBackup="false" android:extractNativeLibs="true" android:usesCleartextTraffic="false">
+ <application android:label="SpireBox 2.2.1" android:icon="@drawable/mark" android:theme="@style/Theme" android:allowBackup="false" android:extractNativeLibs="true" android:usesCleartextTraffic="false">
   <activity android:name=".MainActivity" android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|uiMode" android:exported="true" android:launchMode="singleTop">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>

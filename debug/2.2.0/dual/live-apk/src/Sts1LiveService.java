@@ -13,7 +13,7 @@ import java.util.zip.*;
 import org.json.*;
 
 public final class Sts1LiveService extends Service {
-    static final String DIR="sts1-live-v6",CH="sts1-play";
+    static final String DIR="sts1-live-v7",CH="sts1-play";
     static boolean busy(Context c){
         try(RandomAccessFile f=new RandomAccessFile(new File(c.getFilesDir(),"sts1live.lock"),"rw");
             FileLock l=f.getChannel().tryLock()){return l==null;}catch(Exception e){return true;}
@@ -43,6 +43,7 @@ public final class Sts1LiveService extends Service {
             if(!running||from==null||from.equals(session))stopSelf();
             return START_NOT_STICKY;
         }
+        final boolean restored=i==null;
         SharedPreferences restart=getSharedPreferences("live-restart",0);
         if(i==null && restart.getBoolean("active",false)){
             long now=SystemClock.elapsedRealtime(),start=restart.getLong("since",0);
@@ -70,7 +71,7 @@ public final class Sts1LiveService extends Service {
             if(Build.VERSION.SDK_INT>=34)startForeground(45,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);else startForeground(45,n);
         }catch(Throwable e){status("error","无法进入前台服务");stopSelf();return START_NOT_STICKY;}
         status("preparing","正在准备塔1本机运行环境…");
-        new Thread(null,()->work(key),"sts1-live",16*1024*1024).start();
+        new Thread(null,()->work(key,restored),"sts1-live",16*1024*1024).start();
         return START_STICKY;
     }
     static Intent control(Context c,String token,int mode){
@@ -107,7 +108,7 @@ public final class Sts1LiveService extends Service {
     static FileLock take(RandomAccessFile f)throws Exception{
         FileLock l=f.getChannel().tryLock();if(l==null)throw new IOException("另一引擎正在运行");return l;
     }
-    void work(String key){
+    void work(String key,boolean restored){
         try(RandomAccessFile own=new RandomAccessFile(new File(getFilesDir(),"sts1live.lock"),"rw");FileLock live=take(own);
             RandomAccessFile other=new RandomAccessFile(new File(getFilesDir(),"running.lock"),"rw");FileLock engine=take(other);
             RandomAccessFile test=new RandomAccessFile(new File(getFilesDir(),"sts1lab.lock"),"rw");FileLock probe=take(test)){
@@ -131,6 +132,7 @@ public final class Sts1LiveService extends Service {
             Files.deleteIfExists(nativeModule.toPath());Os.symlink(nativeLib.toString(),nativeModule.toString());
             Os.setenv("HOME",root.toString(),true);Os.setenv("TMPDIR",getCacheDir().toString(),true);
             Os.setenv("SB_ROOT",root.toString(),true);Os.setenv("PYTHONPATH",root.toString(),true);
+            Os.setenv("SB_STS1_RESTORED",restored?"1":"0",true);
             Os.setenv("SB_SESSION",session,true);Os.setenv("SB_PAIR_KEY",key,true);
             System.loadLibrary("spirebox");int rc=EngineService.runNative();
             if(rc!=0)status("error","本机 Python 运行结束，错误码 "+rc);

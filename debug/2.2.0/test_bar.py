@@ -51,7 +51,7 @@ public static void main(String[] a)throws Exception{
 with tempfile.TemporaryDirectory() as t:
  d=Path(t)
  jar=d/'mod.jar'
- with zipfile.ZipFile('SpireBox-2.2.0-arm64.apk') as z:jar.write_bytes(z.read('assets/CommunicationMod-template.jar'))
+ with zipfile.ZipFile('SpireBox-2.2.1-arm64.apk') as z:jar.write_bytes(z.read('assets/CommunicationMod-template.jar'))
  for n,v in src.items():
   f=d/(n.replace('.','/')+'.java');f.parent.mkdir(parents=True,exist_ok=True);f.write_text('package '+n.rsplit('.',1)[0]+';'+v)
  subprocess.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',t,'-cp',str(jar),*map(str,d.rglob('*.java'))],check=True)

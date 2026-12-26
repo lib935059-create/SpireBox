@@ -1,5 +1,6 @@
 from pathlib import Path
-import io,struct,zlib,hashlib,zipfile
+import io,struct,hashlib,zipfile
+from build_shell import compile_shell
 from cryptography.hazmat.primitives.serialization import pkcs12,Encoding,PublicFormat
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
@@ -21,7 +22,7 @@ def section(d):
 def sign():
  key,cert,_=pkcs12.load_key_and_certificates(Path("test.p12").read_bytes(),Path('pass').read_bytes().strip())
  pub=cert.public_key().public_bytes(Encoding.DER,PublicFormat.SubjectPublicKeyInfo)
- head,cd,end=section(Path("unsigned220.apk").read_bytes())
+ head,cd,end=section(Path("unsigned221.apk").read_bytes())
  dg=digest((head,cd,end))
  pairs=b''
  for ver in (2,3):
@@ -37,7 +38,7 @@ def sign():
  pairs+=q(pad+4)+u(0x42726577)+bytes(pad)
  size=q(len(pairs)+24)
  block=size+pairs+size+b'APK Sig Block 42'
- Path("SpireBox-2.2.0-arm64.apk").write_bytes(head+block+cd+end[:16]+u(len(head)+len(block))+end[20:])
+ Path("SpireBox-2.2.1-arm64.apk").write_bytes(head+block+cd+end[:16]+u(len(head)+len(block))+end[20:])
 def verify(path):
  head,cd,end=section(Path(path).read_bytes())
  assert head.endswith(b'APK Sig Block 42')
@@ -66,17 +67,20 @@ def verify(path):
   seen.append(cert.fingerprint(hashes.SHA256()))
  assert len(seen)==2 and seen[0]==seen[1]
  return seen[0]
+def update_manifest(data):
+ old='2.1.3-pilot'.encode('utf-16le')
+ code=b'\x08\x00\x00\x10'+u(206)
+ if old not in data or data.count(code)!=1:
+  raise ValueError("Expected the 2.1.3 Pilot manifest and versionCode 206")
+ return data.replace('2.1.3'.encode('utf-16le'),'2.2.1'.encode('utf-16le')).replace(code,code[:4]+u(209))
+
 def bundle():
- with Z("SpireBox-2.1.3-Pilot-arm64.apk") as old,Z("unsigned220.apk","w") as apk:
+ shell=compile_shell("SpireBox-2.1.3-Pilot-arm64.apk")
+ with Z("SpireBox-2.1.3-Pilot-arm64.apk") as old,Z("unsigned221.apk","w") as apk:
   for entry in old.infolist():
    n=entry.filename;data=old.read(n)
-   if n=='AndroidManifest.xml':
-    data=data.replace('2.1.3'.encode('utf-16le'),'2.2.0'.encode('utf-16le')).replace(b'\x08\x00\x00\x10'+u(206),b'\x08\x00\x00\x10'+u(208))
-   if n=='classes.dex':
-    # Fixed length build constants. Refresh standard DEX header fields.
-    data=data.replace(b'sts1-live-v4',b'sts1-live-v6').replace(b'2.1.3',b'2.2.0')
-    data=data[:12]+hashlib.sha1(data[32:]).digest()+data[32:]
-    data=data[:8]+u(zlib.adler32(data[12:]))+data[12:]
+   if n=='AndroidManifest.xml':data=update_manifest(data)
+   if n=='classes.dex':data=shell
    if n=='assets/sb_engine.py':data=Path('dual/live-apk/assets/sb_engine.py').read_bytes()
    if n=='assets/app.html':data=Path('dual/live-apk/assets/app.html').read_bytes()
    if n in ['assets/CommunicationMod-template.jar','assets/sts1live.bin']:
@@ -102,8 +106,8 @@ def bundle():
 if __name__=='__main__':
  old=verify('SpireBox-2.1.3-Pilot-arm64.apk')
  bundle();sign()
- assert old==verify('SpireBox-2.2.0-arm64.apk')
- with Z('SpireBox-2.2.0-arm64.apk') as z:
+ assert old==verify('SpireBox-2.2.1-arm64.apk')
+ with Z('SpireBox-2.2.1-arm64.apk') as z:
   assert not z.testzip()
   for f in z.infolist():
    if not f.compress_type:assert (f.header_offset+30+len(f.filename)+len(f.extra))%(16384 if f.filename.endswith('.so') else 4)==0
