@@ -1,0 +1,52 @@
+name: Publish signed SpireBox 2.3.1
+on:
+  push:
+    branches: [release/spirebox-2.3.1]
+    paths:
+      - 'android/2.3.1/dist/publish.json'
+permissions:
+  contents: read
+concurrency:
+  group: android-v2.3.1
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'lib935059-create/SpireBox'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Test brand detection, dashboard and settings
+        working-directory: android/2.3.1
+        run: |
+          set -eu
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/guide" src/BackgroundGuide.java tests/GuideCheck.java
+          java -cp "$RUNNER_TEMP/guide" io.spirebox.mobile.GuideCheck
+          (cd tests && node ui-check.js)
+      - name: Verify the signed APK and prepare checksums
+        working-directory: android/2.3.1
+        run: |
+          set -eu
+          curl -fLsS --retry 3 --max-time 240 -o base.apk https://github.com/lib935059-create/SpireBox/releases/download/android-v2.3.0/SpireBox-2.3.0-arm64.apk
+          echo "8630f321636ffcc74beb6a5ad9a1804a43da2d3ea7613e335ac0fcdc1d692ca2  base.apk" | sha256sum -c -
+          python3 assemble_release.py base.apk dist/publish.json
+          echo 'da22dcae9ba7dd0b7620142513073d81ebcdb04316672acc17d2e22b71e0bccb  SpireBox-2.3.1-arm64.apk' | sha256sum -c -
+          python3 tests/check_payload.py base.apk SpireBox-2.3.1-arm64.apk
+          set -o pipefail
+          tool=$(find "$ANDROID_HOME/build-tools" -path '*/35.*/apksigner' | sort -V | tail -1)
+          if [ -z "$tool" ]; then tool=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1); fi
+          echo "Using $tool"
+          "$tool" verify --verbose --print-certs SpireBox-2.3.1-arm64.apk | tee signer.txt
+          tr -d ':' < signer.txt | grep -Fi '4ab6097a95cc86ae25b0361166041201afe994a3096d73929b4c328ef78dd5ca'
+          sha256sum SpireBox-2.3.1-arm64.apk > SHA256SUMS.txt
+      - name: Publish the verified APK with its checksum
+        working-directory: android/2.3.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create android-v2.3.1 --target "$GITHUB_SHA" --latest --title 'SpireBox 2.3.1 · 多品牌后台设置引导' --notes-file RELEASE.md SpireBox-2.3.1-arm64.apk SHA256SUMS.txt
