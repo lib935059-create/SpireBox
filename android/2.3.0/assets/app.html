@@ -1,0 +1,266 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{background:#0c1419;color:#eef7f3;margin:0;font:14px/1.55 system-ui,sans-serif;--mint:#8ceac7;--sub:#99aeb2;--line:#26373d;--bg:#152229;overflow-wrap:anywhere}button{font:inherit;cursor:pointer;color:inherit;background:none;border:none;border-radius:13px;font-weight:600;min-height:44px;padding:0 13px}button:active{transform:scale(.974);opacity:.78}button:disabled{opacity:.42;pointer-events:none}main{margin:auto;max-width:570px;padding:0 18px 100px}header,article,.row,nav,.mid,.item{display:flex;align-items:center;justify-content:space-between}header{height:74px}header b{display:flex;align-items:center;gap:9px;font-size:23px;letter-spacing:-.85px}header button{font-size:12px;color:#b5c6c8;min-height:38px;border:1px solid var(--line);padding:0 11px}header i{color:var(--mint);font-size:10px;font-style:normal;letter-spacing:.5px;border:1px solid #40665c;padding:1px 5px;border-radius:5px}svg{vertical-align:middle;flex-shrink:0}section{display:none}section.on{display:block}.hero{padding:20px 18px 17px;position:relative;background:linear-gradient(125deg,#153a39,#183943 65%,#152c33);overflow:hidden;border-radius:23px;border:1px solid #33534e}.scenery{position:absolute;right:0;top:0;height:190px;width:100%;pointer-events:none}.hero>div,.hero>button{position:relative}.eyebrow{font-size:11px;font-weight:700;letter-spacing:1.6px;color:#a0d9c8}.eyebrow:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);margin-right:8px;box-shadow:0 0 10px #8ceac788}h1{font-size:27px;margin:21px 0 3px;letter-spacing:-.6px;line-height:1.42}#hint{min-height:58px;max-width:69%;font-size:13px;color:#c1d8d6;padding-bottom:9px}.main{background:var(--mint);color:#09291f;width:100%;min-height:48px;font-size:16px}.stop{background:#fbddb8;color:#5a310f}h2{font-size:17px;margin:22px 0 11px}h3{font-size:15px;margin:0}small,p,.sub{color:var(--sub);font-size:12px}p{margin:5px 0;font-size:13px}.box{border:1px solid var(--line);background:var(--bg);border-radius:19px;padding:14px 16px}article{padding:4px 0 15px;gap:7px}article>div{flex:1;text-align:center;border-right:1px solid var(--line);font-size:12px;color:var(--sub)}article>div:last-child{border:none}strong{display:block;font:600 24px/1.5 system-ui;color:#eaf4ee;font-variant-numeric:tabular-nums}.mid{padding-top:12px;border-top:1px solid var(--line);color:var(--sub);font-size:12px}.mid code{font-size:12px;color:#c3d7d7}.row h2{margin:0}.row{margin:19px 0 9px;min-height:30px}.row button,.link{color:var(--mint);font-size:13px;padding:0;min-height:35px}.events{font-size:12px;color:#c4d4d5}.events div{margin:7px 0}.events time{font-family:monospace;color:#80a7a9;margin-right:11px}.steps{display:flex;gap:12px;align-items:center;padding:9px 0}.steps>span{border-radius:12px;color:var(--mint);background:#203b38;min-width:36px;line-height:36px;text-align:center;font-weight:600}.steps small{display:block;margin-top:2px}.steps+ .steps,.item+.item{border-top:1px solid var(--line)}.steps b{font-size:14px}.steps div{flex:1}.item{padding:12px 0;gap:11px}.item div{flex:1}.item small{display:block;font-size:11px;letter-spacing:.6px}.item .mon{width:40px;height:43px;display:grid;place-items:center;border-radius:14px;background:#ffffff0c;font:700 19px serif}.item button,.secondary{background:#213a38;color:var(--mint);font-size:13px;min-height:40px}.item button.has{background:#242f36;color:#b2c8cb}.options{display:flex;gap:8px;margin:14px 0}.options button{flex:1;min-height:68px;border:1px solid #31434a;color:var(--sub)}.options button.chosen{color:var(--mint);background:#183731;border-color:#6abf9e}.options small{display:block;font-weight:400}.help{margin-top:14px}.help p{line-height:1.8}.status{font-size:12px;margin-top:12px;color:#f6ce91}.status:empty{display:none}.full{width:100%;margin-top:12px}nav{position:fixed;bottom:0;left:0;right:0;background:#101c21;border-top:1px solid #24343c;z-index:4;padding:8px 0 max(9px,env(safe-area-inset-bottom));justify-content:center}nav button{flex:1;max-width:190px;color:#8ba3aa;font-size:12px;font-weight:500;line-height:1.3}nav button.sel{color:var(--mint)}nav svg{margin:1px auto 4px;display:block;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;width:23px;height:23px}#job{padding:12px;background:#183630;color:var(--mint);border-radius:12px;margin-bottom:12px}#job:empty{display:none}.tag{color:#f7cd90;font-size:12px}.fine{font-size:11px;text-align:center;color:#83969c;margin-top:18px}#modelbtn{font-size:12px;display:block;color:var(--mint);width:100%;text-align:left;margin:12px 0 0;padding:9px 0 0;min-height:32px;border-top:1px solid var(--line);border-radius:0}#modelbtn span{float:right;color:#adc5c5}a{color:var(--mint)}
+[hidden]{display:none!important}.towerSwitch{display:flex;gap:8px;margin:0 0 12px}.towerSwitch button{flex:1;background:#18262d;color:#adbdc3;border:1px solid var(--line)}.towerSwitch button.chosen{background:#203c37;color:var(--mint);border-color:#72caa8}.modecfg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.modecfg label{display:block;color:#b9cbc9;background:#102d2e;border:1px solid #36544f;border-radius:12px;padding:8px 11px;font-size:12px}.modecfg select{width:100%;font:inherit;font-size:16px;background:#183b38;color:#eef7f3;border:0;margin-top:3px;border-radius:5px}.modecfg input{accent-color:var(--mint);width:18px;height:18px;vertical-align:middle}.hero .modecfg{position:relative}.pill{border:1px solid #40665c;border-radius:8px;padding:3px 6px;color:var(--mint);font-size:11px}.only1 .item .mon{color:#ffb296}
+/* Ready3 light Material-inspired dashboard. No decorative gradients. */
+body{background:#f8f9fc;color:#1b2431;--mint:#1359d1;--sub:#596675;--line:#e1e6ee;--bg:#fff;font-size:14px}
+main{padding:0 16px 105px}
+header{height:83px;align-items:center}header b{font-size:31px;letter-spacing:-1px;font-weight:750;color:#151a20}header .release-line{display:block;margin-top:0;font-size:12px;color:#667382}
+.hero{background:#e6efff;border:0;border-radius:22px;padding:18px;box-shadow:none;overflow:visible;color:#18263d}
+.hero-top{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.eyebrow{font-size:12px;color:#3e5c83;letter-spacing:0;font-weight:650}.eyebrow:before{background:#3475d7;box-shadow:none}
+#badge{min-height:38px;font-size:12px;border:1px solid #c0d1ec;border-radius:18px;background:#f7faff;color:#2d5697;padding:0 12px;white-space:nowrap}
+h1{font-size:28px;color:#1a263b;margin:16px 0 7px;line-height:1.25}#hint{font-size:13px;color:#526683;max-width:none;min-height:48px;line-height:1.5}
+.main{background:#195cd5;color:#fff;border-radius:28px;min-height:51px;font-size:16px}.main.stop,.stop{background:#fee2e0;color:#932b27}
+.modecfg{margin:11px 0 15px}.modecfg label{background:#f3f7ff;color:#39577d;border:1px solid #d1dff5;border-radius:14px}.modecfg select{background:transparent;color:#192f56;font-size:17px;font-weight:600}.modecfg input{accent-color:#195cd5}
+.row{margin-top:22px}.row h2,h2,h3{color:#223147}.row button,.link,#modelbtn{color:#1359d1}
+.box{background:#fff;border:1px solid #e5e8ef;border-radius:19px;box-shadow:0 1px 2px #14253d08;color:#1b2431;padding:14px}
+article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 12px}
+article>div{background:#edf3ff;border:0;border-radius:15px;padding:10px 4px 9px;font-size:12px;color:#536584}
+article>div:nth-child(2){background:#e8f5ee;color:#39745a}article>div:nth-child(3){background:#fff0e7;color:#8f6342}article>div:nth-child(4){background:#f1edff;color:#70618d}
+strong{color:#243755;font-size:24px;font-weight:700}.mid{color:#617185;border-color:#edf0f4}.mid code{color:#526681}
+#modelbtn{border-color:#edf0f4}#modelbtn span{color:#66798e}
+.item+.item,.steps+.steps{border-color:#e9edf4}.item .mon{background:#e8effc;color:#9b392f!important}.item button,.secondary{background:#e8efff;color:#1b59bd;border-radius:20px}.item button.has{background:#eef1f6;color:#526680}
+.steps>span{background:#e8efff;color:#2664c4}.status{color:#975324}.tag{color:#435d83}.pill{background:#e8f5ed;color:#24724d;border:0}.fine{color:#6a7889}
+nav{left:50%;right:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(535px,calc(100% - 24px));border:1px solid #e6e9f0;background:#fff;border-radius:30px;padding:6px;box-shadow:0 3px 18px #23385d17;gap:5px}
+nav button{border-radius:23px;color:#5a6879;max-width:none;padding:5px 2px;min-height:52px}nav button.sel{background:#e4edff;color:#175bc5;font-weight:650}nav svg{width:20px;height:20px;margin:0 auto 4px}
+#job{background:#e7f1e8;color:#376d4e}.events,.events time{color:#53657e}p,small,.sub{color:#617185}.help p{line-height:1.6}
+@media(max-width:320px){main{padding-left:12px;padding-right:12px}.hero{padding:15px}.modecfg label{padding:7px}.hero-top{gap:5px}h1{font-size:25px}}
+#pilot{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;border-radius:18px;background:#ffffff96;padding:5px;margin:16px 0 10px}
+#pilot button{padding:8px 1px;min-height:49px;letter-spacing:0;font-size:14px;color:#284969;border-radius:14px;background:none}
+#pilot button.on{background:#fff;box-shadow:0 2px 6px #12457c1c;color:#0659c4;font-weight:bold}
+#pilot button:disabled{opacity:.54}#pilot button.on:disabled{opacity:1}
+#tip{font-size:14px;line-height:1.55;color:#24507b;margin-bottom:16px;overflow-wrap:anywhere}
+.hero{background:linear-gradient(125deg,#ecf4ff,#dceeff)}#title{font-size:27px}
+@media(orientation:landscape) and (min-width:650px){.hero{padding:15px 22px}#pilot{margin:6px 0}}
+#localCard{background:#13253a;color:#fff;padding:16px;border-radius:18px;margin:14px 0 0}
+#localCard p{color:#ccd8e9;margin:6px 0 12px;font-size:13px}
+#localCard button{background:#ffe1ae;color:#402e18;border-radius:14px;min-height:44px;padding:7px 12px}
+#localCard b{color:#ffe1ae;font-size:16px}
+#trend,#runlist{display:grid;gap:7px;margin-top:12px;font-variant-numeric:tabular-nums}
+#trend{height:54px;align-items:end;grid-auto-flow:column;gap:3px}
+#trend i{display:block;background:#3574ce;border-radius:4px;min-height:2px}
+#runlist div{border-top:1px solid #edf0f6;padding-top:8px;font-size:13px}
+#runlist b{color:#197266}#runlist b.loss{color:#a84b32}
+#liveLine{color:#476583;font-size:13px;margin:10px 0 0}
+#resultText{font-size:21px;font-weight:700;color:#182e48}
+#backgroundHelp{display:flex;align-items:center;gap:6px;padding:0 12px;min-height:44px;border-radius:24px;color:#164ea4;background:#fff;border:1px solid #d4e1f6;font-size:13px}
+.batteryIcon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bgGuide{padding:0;border:0;border-radius:26px;width:min(440px,calc(100% - 28px));max-width:none;max-height:calc(100% - 32px);color:#18263d;background:#fff;box-shadow:0 16px 72px #071d4e38;overscroll-behavior:contain}
+#bgGuide::backdrop{background:#09183280}
+.guideBody{padding:22px}.guideTop{display:flex;align-items:center;gap:11px;color:#1559c0;font-size:14px;font-weight:600}
+.guideTop span{display:grid;place-items:center;background:#e9f2ff;border-radius:15px;width:44px;height:44px}
+.guideTop svg{width:28px;height:28px}
+#bgTitle{margin:16px 0 6px;font-size:22px;line-height:1.35}
+.guideBody p{color:#4b5e74;font-size:14px;line-height:1.6;margin:0}
+.guidePath{background:#eff5ff;border-radius:16px;margin:17px 0 14px;padding:14px}
+.guidePath b{display:block;color:#134ca6;font-size:14px;margin:0 0 6px}.guidePath p{color:#193858}
+.guideBody .guideNote{font-size:13px;color:#586b81}
+#bgGuide .main{margin:20px 0 3px;min-height:48px;font-size:15px}
+#dismissGuide{display:block;width:100%;color:#365071;font-size:14px}
+#bgWarning{display:flex;align-items:center;gap:10px;margin:12px 0;background:#fff1de;border-radius:16px;padding:10px 14px;color:#743b00;font-size:13px}
+#bgWarning button{flex:none;padding:0 6px;color:#874100;text-decoration:underline}
+@media(max-width:360px),(max-height:450px){.guideBody{padding:16px}#bgTitle{font-size:20px}.guidePath{margin:12px 0}#backgroundHelp{padding:0 9px}}
+@media(max-height:450px) and (min-width:550px){#bgGuide{width:min(680px,calc(100% - 24px))}.guideBody{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.guideButtons{grid-column:1/-1;display:flex;flex-direction:row-reverse;align-items:center;gap:10px;margin-top:10px}#bgGuide .main{margin:0}.guidePath{margin-top:0}}
+</style></head>
+<body><main><header><div><b>SpireBox</b><small class="release-line">双塔控制中心 · 2.3.0 正式版</small></div>
+<button id="backgroundHelp" aria-haspopup="dialog" onclick="openGuide()"><svg class="batteryIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="17" height="12" rx="3"/><path d="M22 10v4M11.5 9l-3 3h4l-3 3"/></svg>后台设置</button></header>
+<dialog id="bgGuide" aria-labelledby="bgTitle" aria-describedby="bgIntro" oncancel="event.preventDefault();closeGuide(false)">
+ <div class="guideBody">
+  <div><div class="guideTop"><span><svg class="batteryIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="17" height="12" rx="3"/><path d="M22 10v4M11.5 9l-3 3h4l-3 3"/></svg></span>后台运行设置</div>
+  <h2 id="bgTitle">让 AI 在后台继续运行</h2>
+  <p id="bgIntro">关闭小窗后，手机可能暂停后台推理。使用本机模型时，建议允许 SpireBox 在后台运行。</p></div>
+  <div><div class="guidePath"><b id="bgDevice">手机设置</b><p id="bgSteps"></p></div>
+  <p class="guideNote">下方按钮会打开应用信息，具体选项因机型而异。放宽限制可能增加耗电。如果仍会暂停，可在控制台开启游戏小窗。</p></div>
+  <div class="guideButtons"><button id="openSettings" class="main" onclick="closeGuide(true)">打开应用信息　↗</button>
+  <button id="dismissGuide" onclick="closeGuide(false)">暂时跳过</button></div>
+ </div>
+</dialog>
+<div id="job"></div>
+<section class="on">
+
+<div class="hero">
+
+<div class="hero-top"><div class="eyebrow" id="engineLabel">塔2 · 本机推理</div><button id="badge" onclick="act('selectMode')">选择版本　▾</button></div><div><h1 id="title">准备中</h1><div id="hint"></div></div>
+<div class="only1" hidden><div id="pilot"><button onclick="act('mode',0)">手动辅助</button><button onclick="act('mode',1)">自动战斗</button><button onclick="act('mode',2)">全程托管</button></div><div id="tip"></div></div>
+<button class="main" id="start" onclick="power()">启动服务</button></div>
+<button class="secondary full only1" id="abort1" hidden onclick="act('stop')">停止连接</button><button class="secondary full" id="mini" style="display:none;margin-top:12px" onclick="act('mini')">开启游戏小窗（可选）　↗</button>
+<div class="only1" id="localCard" hidden><b>游戏内轻量辅助</b><p>只需首次导入新版 MOD。无需启动盒子服务，在塔一顶部点「轻量模式」即可开启。按规则提示，不自动出牌。</p><button id="setupLite" onclick="act('pair')">管理配对 MOD</button></div>
+<div id="bgWarning" hidden><span>关掉小窗后 AI 停了？检查后台耗电设置，或保留游戏小窗。</span><button onclick="openGuide()">查看方法</button></div>
+<div id="liveLine"></div>
+<div class="row"><h2>连接状态</h2><span class="tag" id="version"></span></div>
+<div class="box"><article><div><strong id="g">0</strong><span id="gLabel">游戏握手</span></div><div><strong id="i">0</strong><span id="iLabel">推理回包</span></div><div><strong id="lag">—</strong><span id="lagLabel">耗时 ms</span></div><div><strong id="statModel">0 / 6</strong><span id="modelCountLabel">模型可用</span></div></article>
+<div class="mid"><code id="endpoint">127.0.0.1:47800</code><span id="model">本机直连</span></div><button id="modelbtn" onclick="go(1)">角色模型 <span id="howmany"></span></button></div>
+<div class="row"><h2 id="statsTitle">对局记录</h2></div>
+<div class="box"><div id="resultText"></div><div id="trend" hidden></div><div id="runlist"></div><small id="statNote"></small></div>
+<div id="warn" class="status"></div>
+<div id="recovery" class="status"></div>
+<button id="cancelRecovery" class="secondary full" hidden onclick="act('stop')">取消自动恢复</button>
+<div class="only1 box help" hidden><h3>本机接入</h3><p id="pairLine">2.2.8 的配对通信 MOD 与桥接 JAR 可继续使用。</p><button id="pairSetup" class="secondary full" onclick="act('pair')">配对与 MOD 管理</button><p>普通模式与终章模式须匹配当前档位终章解锁状态；仅选已解锁进阶。不修改存档或解锁。</p></div>
+<div class="row"><h2 id="eventTitle">快速接入</h2><button id="copy" onclick="act('report')">复制诊断</button></div>
+<div id="events" class="box events"></div>
+<div id="tips" class="box only2" onclick="go(2)"><div class="steps"><span>1</span><div><b>准备模型和 MOD</b><small>导入角色模型，再将 MOD 加入启动器。</small></div>›</div><div class="steps"><span>2</span><div><b>开始单人对局</b><small>等待本机就绪，再打开游戏。</small></div>›</div></div>
+</section>
+<section>
+<div class="only1" hidden><div class="row"><h2>塔一模型</h2><span class="pill" id="oneCount"></span></div>
+<div class="box help">
+<div class="item"><span class="mon">铁</span><div><b>铁甲战士 · pi3c10</b><small>出牌、推荐和托管 · 48.8 MiB</small></div><span class="pill" id="modelIntegrity"></span></div>
+<button id="onePolicy" class="main full" onclick="act('oneDownload',1)">下载出牌模型</button>
+<p id="selfcheck">本机尚未自检</p><button id="selfcheckButton" class="secondary full" onclick="act('sts1lab')">运行 14 项离线自检</button></div>
+<div class="box help"><h3>击心率曲线 · 可选</h3><p>只影响局势预测。缺少这两份模型时仍可托管和高亮。</p>
+<div class="row"><b>地图选路</b><span id="oneW" class="pill"></span></div>
+<div class="row"><b>回合开始</b><span id="oneV" class="pill"></span></div>
+<button id="oneForecast" class="secondary full" onclick="act('oneDownload',6)"></button></div>
+<div class="box help"><h3>下载与导入</h3><p>从 GitHub 下载，自动核对 SHA-256。保持应用在前台，完成后可离线使用。已校验的文件不会重复下载。</p>
+<button class="main full" id="oneAll" onclick="act('oneDownload',7)"></button>
+<button class="secondary full" id="onePause" hidden onclick="act('onePause')">暂停下载</button>
+<p role="status" id="oneProgress"></p>
+<button class="secondary full" id="oneImport" onclick="act('oneImport')">从手机导入 NPZ</button>
+<p>支持原版 pi3c10、w_p3c10、v_c10 的 agent.npz，可以多选。同名文件也会按内容识别。</p></div>
+<button class="secondary full" onclick="go(0)">返回控制台</button></div>
+<div class="only2"><div class="row"><h2>塔2角色模型</h2><span class="sub">SpireNet 2.2</span></div>
+<p>只需准备要玩的角色。每份约 78–107 MB，下载时请保持应用在前台。</p>
+<button class="main full" id="pick" onclick="act('pick')">＋ 导入手机里的 PT / ZIP</button>
+<div class="box help" id="list"></div>
+<p class="help" id="modelNote">模型来自 YuuLuo 的 GitHub 发布页。应用按 SHA-256 校验后才会保存。卸载应用会清除应用内的模型，请保留原文件。</p>
+<button class="secondary full" onclick="go(0)">返回控制台</button></div></section>
+<section><div class="box help"><h3>切回游戏后没有响应？</h3><p>先允许 SpireBox 在后台运行。vivo / iQOO 用户请在「后台耗电管理」中选择「允许后台高耗电」。仍有中断时可保留画中画。塔一轻量辅助无需此设置。</p><button class="link" onclick="openGuide()">查看后台设置步骤　›</button></div>
+<div class="only1" hidden><h2>塔1游戏接入</h2><div class="box"><h3>01　首次配对</h3><p>导出 SelfStsBridge 和设备配对版 CommunicationMod，导入紫水晶并启用，替换旧通信 MOD。设备配对持久有效；勿分享私人 JAR。</p><button class="secondary full" onclick="act('pair')">配对及导出 MOD</button></div>
+<div class="box help"><h3>02　正常进入游戏</h3><p>轻量模式直接进游戏，展开顶部控件并点开启。完整模型先在盒子启动 pi3c10，再进入铁甲战士对局。首次手动启动后，盒子会等待游戏连接。不玩时请在控制台或通知栏停止服务。</p></div>
+<div class="box help"><h3>03　选择操作方式</h3><p>连接完整模型后点顶部横条，战斗或托管需在 3 秒内点同一模式两次。点辅助返回手动，点最右侧调节出牌速度。未同步时请手动玩到下一个稳定画面。手动模式支持卡牌和路线标记。</p></div>
+<div class="box help"><h3>连接异常？</h3><p>确认旧版服务已停止，重新导出本版通信 MOD 并替换旧版。画中画不可用时请允许系统画中画权限或使用系统小窗。可在控制台复制诊断。</p></div></div><div class="only2" hidden>
+<div class="box help"><b id="selectedTower2">当前游戏版本</b><button class="link" onclick="act('selectMode')"> 切换　▾</button></div>
+<div class="box"><h3>01　导出匹配的 MOD</h3><p>将内置的官方 ZIP 保存到下载目录。完全退出游戏，在启动器的「模组」里关闭旧版，导入 ZIP 并启用。已装对版本可跳过。</p><button id="export" class="secondary full" onclick="act('mod')">导出 MOD</button></div>
+<div class="box help"><h3>02　打开本机服务</h3><p>准备好至少一个角色模型。回到控制台启动服务，等显示「本机就绪」再进游戏。全屏游戏容易断开时，先点「开启游戏小窗」，再回游戏。可拖动画中画查看回包数。若系统不支持，试用手机自带小窗。关窗后如果推理暂停，请检查后台耗电设置。结束游戏后请手动停止服务。</p><button class="link" onclick="go(1)">管理角色模型　›</button></div>
+<div class="box help"><h3>03　设置 SpireAdvisor</h3><p>关闭「自动启停本地服务」，地址为 127.0.0.1:47800。改过这个开关时完全重开游戏。需要自动操作时开启「自动爬塔」。希望主菜单自动开局，再打开「结算后自动开新局」，选择已安装的角色并关闭弹窗。已有存档会优先继续。</p></div>
+<div class="box help"><h3>出现自动重连？</h3><p>确认只运行一个推理服务，并允许 SpireBox 在后台运行。内存紧张时系统可能结束本机推理进程，系统重新启动服务后会再次加载模型。5 分钟内最多自动恢复 3 次，强行停止后需手动启动。为减少中断，请在系统应用信息里允许后台高耗电/不限制，并在最近任务里锁定 SpireBox、避免一键清理。主菜单没有推理请求很正常。打开单人战斗后仍无回包，可回到控制台复制诊断信息。</p><button class="link" onclick="openGuide()">查看后台设置</button> <button class="link" onclick="act('report')">复制诊断摘要</button></div>
+<div class="fine">SpireBox 2.3.0 · ARM64 · 社区工具<br>SpireAdvisor / SpireNet by YuuLuo<br><button class="link" onclick="act('license')">保存第三方许可与声明</button></div></div></section>
+</main>
+<nav><button class="sel" onclick="go(0)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="10" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="17" width="7" height="4" rx="2"/></svg>控制台</button><button onclick="go(1)"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>模型</button><button onclick="go(2)"><svg viewBox="0 0 24 24"><path d="M4 4h11a4 4 0 0 1 4 4v12H7a3 3 0 0 1-3-3zM4 17c0-2 1-3 3-3h12M8 8h6"/></svg>接入指南</button></nav>
+<script>
+const $=s=>document.getElementById(s),set=(s,v)=>$(s).textContent=v,all=s=>Array.from(document.querySelectorAll(s));
+let cur=0,st={},total=0;
+function go(n){cur=n;all("section").forEach((s,i)=>s.classList.toggle("on",i==n));all("nav button").forEach((s,i)=>s.classList.toggle("sel",i==n));scrollTo(0,0)}
+let guideOffered=false;
+function openGuide(first=false){
+ const d=$('bgGuide');
+ if(d.open)return;
+ guideOffered=true;
+ set('bgDevice',st.vivo?'vivo / iQOO · 后台耗电管理':'在手机设置中找到 SpireBox');
+ set('bgSteps',st.vivo?'设置 → 电池 → 后台耗电管理 → SpireBox → 允许后台高耗电。找不到时，搜索“后台高耗电”。':'打开「电池」或「应用耗电」，选择「允许后台运行」或「不限制」。vivo / iQOO 请搜索“后台高耗电”。');
+ set('dismissGuide',first?'暂时跳过':'返回');
+ d.showModal();
+}
+function closeGuide(settings){
+ const d=$('bgGuide');
+ if(!d.open)return;
+ d.close();
+ act(settings?'battery':'guideSeen');
+}
+function backgroundHelp(s){
+ const dropped=s.tower==2?s.interrupted||/服务已中断/.test(s.msg||''):
+    s.phase=='closed'||/游戏(连接)?已断开|长时间未收到游戏状态/.test(s.msg||'');
+ $('bgWarning').hidden=!dropped;
+ if(!guideOffered&&s.guideSeen===false&&s.phase==='off'&&!s.running&&!s.probeActive&&!s.progress&&!s.interrupted&&!dropped)
+    openGuide(true);
+}
+function homePage(){if($('bgGuide').open){closeGuide(false);return true}if(cur){go(0);return true}return false}
+function act(op,i=0){Box.act(op,i);setTimeout(refresh,150)}
+function power(){if(st.tower==1&&!st.running&&!st.modelReady){go(1);return}if(st.running)act("stop");else if(st.tower==1||total)act("start");else go(1)}
+const labels=['铁甲战士','静默猎手','储君','亡灵契约师','故障机器人','愚者'],ids=['IRONCLAD','SILENT','REGENT','NECROBINDER','DEFECT','FOOL'];
+labels.forEach((n,i)=>{let d=document.createElement('div');d.className="item";d.innerHTML='<span class="mon" style="color:'+['#ffb296','#89dfb6','#ffdb92','#c7aaf5','#94cffe','#ed9cc1'][i]+'">'+n[0]+'</span><div><b>'+n+'</b><small id="role'+i+'"></small></div><button id="btn'+i+'"></button>';$('list').appendChild(d);$('btn'+i).onclick=()=>act(st.installed[i]?'delete':'get',i)})
+function summary(s,one){
+ let rows=[];
+ if(one){
+  for(const k of ['detail','msg']){
+   const parts=(s[k]||'').split(' ⟦SB⟧');
+   if(parts.length>1){try{rows=JSON.parse(parts[1])}catch(e){}s[k]=parts[0]}
+  }
+ }
+ $('setupLite').disabled=!!(s.running||s.interrupted||s.progress||s.probeActive);
+ $('localCard').hidden=!one||!!s.running;
+ const list=$('runlist'),trend=$('trend');list.textContent='';trend.textContent='';trend.hidden=true;
+ if(one){
+  set('liveLine',s.synced?'快照已同步 · '+(/自定义托管/.test(s.msg||s.detail||'')?'自定义托管':['手动辅助','自动战斗','全程托管'][s.mode||0]):s.live?'等待对局同步':'完整模型在盒子运行 · 轻量辅助在游戏运行');
+  set('statsTitle','塔一 · 最近结算');
+  const wins=rows.filter(x=>x[1]===1).length;
+  set('resultText',rows.length?wins+' 胜 / '+rows.length+' 局 · '+Math.round(100*wins/rows.length)+'%':'暂无已确认的结算');
+  rows.slice(-5).reverse().forEach(([ts,v,a,h,f,count])=>{
+    const d=document.createElement('div'),dt=new Date(ts*1000);
+    d.textContent=(dt.getMonth()+1)+'/'+dt.getDate()+'　'+(v?'胜利':'失败')+'　A'+a+(h?' · 终章':'')+'　'+f+' 层　'+count+' 次操作';list.appendChild(d);
+  });
+  set('statNote','只统计完整模型确认结局的最近 30 局，含辅助和托管。轻量模式及中断局不计入。');
+ }else{
+  set('liveLine',s.running&&s.rss?'引擎常驻内存约 '+s.rss+' MB · 进程 '+s.pid:'本机 SpireNet · 按角色匹配已安装模型');
+  set('statsTitle','塔二 · 最近推理');
+  const data=s.trace||[];
+  set('resultText',data.length?'模型预测胜率 '+data[data.length-1].toFixed(1)+'%':'等待有效推理结果');
+  trend.hidden=!data.length;
+  data.forEach(v=>{const bar=document.createElement('i');bar.style.height=v+'%';bar.title=v+'%';trend.appendChild(bar)});
+  set('statNote','最近 24 次预测，随连接重置。此数值不代表历史通关率。');
+ }
+}
+function refresh(){
+ let s=st=JSON.parse(Box.get());if(!s.installed)return;
+ total=s.installed.filter(Boolean).length;
+ let one=s.tower==1,locked=s.running||s.interrupted||!!s.progress||s.probeActive,old=s.target=='1.7.4',ready=s.running&&s.phase=='ready',online=ready&&s.online>0,fail=s.phase=='error',busy=s.running&&!ready;
+ all('.only1').forEach(x=>x.hidden=!one);all('.only2').forEach(x=>x.hidden=one);
+ summary(s,one);backgroundHelp(s);$('badge').disabled=!!locked;
+ set('engineLabel',(one?'塔1':'塔2')+' · 本机推理');
+ set('endpoint',one?'127.0.0.1:47801':'127.0.0.1:47800');
+ set('modelCountLabel',one?'出牌模型':'模型可用');set('gLabel','游戏握手');set('iLabel',one?'动作指令':'推理回包');set('lagLabel',one?'耗时（未测）':'耗时 ms');
+ if(one){
+   let mask=s.oneMask||0,got=Number(!!(mask&1))+Number(!!(mask&2))+Number(!!(mask&4)),need=3-got;
+   const sz=n=>(n*48.75).toFixed(1)+' MiB';
+   set('oneCount',got+' / 3 已就绪');
+   set('onePolicy',mask&1?'校验或修复出牌模型':'下载出牌模型 · 48.8 MiB');
+   set('oneW',mask&2?'已就绪':'48.8 MiB'); set('oneV',mask&4?'已就绪':'48.7 MiB');
+   let extra=Number(!(mask&2))+Number(!(mask&4));
+   set('oneForecast',extra?'下载击心率模型 · '+sz(extra):'校验或修复击心率模型');
+   set('oneAll',need?'下载全部缺失模型 · '+sz(need):'校验全部模型');
+   for(let id of ['onePolicy','oneForecast','oneAll','oneImport'])$(id).disabled=!!locked;
+   $('onePause').hidden=!s.oneJob;
+   set('oneProgress',s.progress||s.oneNote||'');
+   let mode=/自定义托管/.test(s.msg||s.detail||'')?3:(s.mode||0);
+   all('#pilot button').forEach((b,i)=>{b.disabled=!s.live||!s.online||(!s.synced&&i>0);b.classList.toggle('on',i===mode);b.setAttribute("aria-pressed",i===mode)});
+   set("tip",s.synced?["游戏内高亮推荐卡牌与路线，由你操作","战斗结束后由你选择奖励与路线","AI 将操作战斗、奖励、商店和路线","自定义托管 · 在游戏内单独切换战斗、选牌和路线"][mode]:"同步对局后可切换模式 · 默认由你操作");
+   $('pairSetup').disabled=!!locked;$('selfcheckButton').disabled=!!locked||!s.modelReady;
+   set('selfcheck',s.selfcheck||'本机尚未自检');set('modelIntegrity',s.modelReady?'已就绪':'待下载');
+   set('pairLine',s.paired?'已有 2.2.8 配对可直接使用。更早版本请重新导出配对通信 MOD 并替换，完全重启紫水晶。':'先导出通信 MOD 和 SelfStsBridge.jar，在紫水晶启用两份 JAR 后重启。');
+   $('mini').style.display=s.live?'block':'none';
+   $('cancelRecovery').hidden=!s.interrupted;$('cancelRecovery').style.display=s.interrupted?'block':'none';
+   set('recovery',s.interrupted?'请先取消塔2自动恢复，再启动塔1。':'');
+   set('badge','塔1　▾');set('job',s.progress||'');
+   let titles={off:s.paired?'准备出发':'准备首次配对',preparing:'启动中…',checking:'准备模型…',waiting:'本机就绪',pair_rejected:'配对未通过',connected:'认证成功',awaiting_user:'等待你开始自动',starting_run:'等待新局确认',playing:'游戏已接入',recovering:'同步游戏状态',repairing:'同步游戏状态',closed:'连接已断开',error:'需要检查',ended:'本次会话结束',stopped:'服务已停止'};
+   set('title',s.phase=='off'&&!s.modelReady?'准备出牌模型':titles[s.phase]||'准备出发');
+   set('hint',s.phase=='off'?(!s.modelReady?'出牌模型约 49 MiB，击心率模型可选。下载一次后离线运行。':s.paired?'铁甲战士 · 进阶自动识别。开启完整模型可使用自动战斗与托管。':'铁甲战士模型已就绪，请完成首次配对。'):s.msg||'请等服务状态更新');
+   set('start',s.running?'停止服务':!s.modelReady?'准备塔一模型　→':s.paired?'启动出牌模型 · pi3c10':'首次配对　→');$('abort1').hidden=true;
+   $('start').classList.toggle('stop',!!s.running&&s.phase!='awaiting_user');$('start').disabled=!!(s.progress||s.probeActive||s.interrupted);
+   set('g',s.online?1:0);set('i',s.actions||0);set('lag','—');set('statModel',s.modelReady?'1 / 1':'0 / 1');set('howmany','管理模型 '+got+' / 3　›');set('model',s.modelReady?'pi3c10':'待下载');
+   set('version',s.floor!=null?'A'+s.ascension+(s.heart?' · 终章':' · 普通'):'自动识别');if(s.synced){set('title','铁甲战士 · 第 '+s.floor+' 层');if(s.hint&&mode!=2)set('hint','建议 · '+s.hint)}
+   set('warn',s.phase=='pair_rejected'||s.phase=='error'?s.msg:'');
+   set('eventTitle','游戏内控制');$('events').hidden=false;$('events').textContent='拖动任一行移动合体面板。点全自动开启托管，点全手动接管。点击心率或牌组展开细节，设置中可切换分体。未开终章或非 A20 时，击心率仅供参考。';
+   return;
+ }
+
+ $('cancelRecovery').style.display=s.interrupted?'block':'none';
+ $('cancelRecovery').hidden=!s.interrupted;
+ $('mini').style.display=ready?'block':'none';
+ set('recovery',s.interrupted?'已尝试恢复 '+(s.recoveries||0)+' 次，可重新启动或取消恢复。':s.recoveries?'本次运行已尝试自动恢复 '+s.recoveries+' 次':'');
+ set('badge',(old?'0.114.0':'0.115.0')+'  ▾');set('selectedTower2','当前游戏版本 '+(old?'0.114.0':'0.115.0'));set('job',s.progress||'');
+ set('title',s.live?'塔1联调中':s.interrupted?'服务已中断':fail?'需要检查':busy?'启动中…':online?'游戏已接入':ready?'本机就绪':total?'准备出发':'准备角色模型');
+ set('hint',s.interrupted?'先复制诊断，再启动服务试小窗。':fail||busy?s.msg:online?s.reply?'已向游戏发送推理结果':'等待单人对局的决策请求':ready?'可以打开游戏了，等待 MOD 连接':total?'已安装 '+total+' 个角色，启动后可切回游戏':'先下载或导入想玩的角色。');
+ set('start',s.live?'停止塔1联调':s.running?'停止服务':total?'启动服务':'选择角色模型　→');
+ $('start').classList.toggle('stop',!!s.running);$('start').disabled=!!s.progress;
+ set('g',s.hello||0);set('i',s.reply||0);set('lag',s.reply?s.ms:'—');set('statModel',total+' / 6');set('howmany','已安装 '+total+' / 6　›');set('model',ready&&s.model?s.model:'本机直连');set('version','MOD '+(s.game||s.target));
+ set('warn',s.game&&s.game!==s.target?'游戏与服务版本不一致，请在接入指南切换。':s.probe&&!online?'检测到托管探测，请关闭 MOD 自动启停。':s.errors?'最近有推理异常，请核对角色和版本。':'');
+ let ev=s.events||[];$('events').hidden=!ev.length;$('tips').hidden=!!ev.length;
+ set('eventTitle',ev.length?'最近动态':'快速接入');$('events').textContent='';
+ ev.slice(-6).reverse().forEach(e=>{let r=document.createElement('div'),t=document.createElement('time');t.textContent=e.slice(0,8);r.append(t,document.createTextNode(e.slice(9)));$('events').appendChild(r)});
+ $('pick').disabled=!!locked;labels.forEach((_,i)=>{let b=$('btn'+i),n=s.installed[i];b.disabled=!!locked;b.textContent=n?'移除':'下载';b.classList.toggle('has',!!n);set('role'+i,n?'已安装 · '+(n/1048576).toFixed(1)+' MB':ids[i])});
+ set('modelNote',s.interrupted?'请先回控制台取消自动恢复。':s.running?'先在控制台停止服务，再管理模型。':'模型来自 GitHub。校验通过后自动保存，卸载会清除应用内的副本。');
+ all('.only2 .options button').forEach((b,i)=>{b.disabled=!!locked;b.classList.toggle('chosen',old===(i===1))});set('export','导出 SpireAdvisor '+s.target+' ZIP')
+}
+refresh();setInterval(refresh,1000)
+</script></body></html>
