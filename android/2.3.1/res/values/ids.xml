@@ -1,0 +1,7 @@
+<resources>
+    <!-- Only to resolve references when linking the manifest. Use the original compiled resources. -->
+    <item type="drawable" name="mark">@null</item>
+    <item type="drawable" name="notify">@null</item>
+    <style name="FloatTheme" parent="@android:style/Theme" />
+    <style name="Theme" parent="@android:style/Theme" />
+</resources>

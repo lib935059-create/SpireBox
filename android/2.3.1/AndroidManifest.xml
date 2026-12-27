@@ -1,0 +1,35 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.spirebox.mobile" android:versionCode="231" android:versionName="2.3.1">
+ <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <queries>
+  <!-- Visibility only for preinstalled startup settings checked before an explicit user tap. -->
+  <package android:name="com.vivo.permissionmanager"/>
+  <package android:name="com.miui.securitycenter"/>
+  <package android:name="com.huawei.systemmanager"/>
+  <package android:name="com.hihonor.systemmanager"/>
+  <package android:name="com.coloros.safecenter"/>
+  <package android:name="com.oppo.safe"/>
+ </queries>
+ <application android:label="SpireBox 2.3.1" android:icon="@drawable/mark" android:theme="@style/Theme" android:allowBackup="false" android:extractNativeLibs="true" android:usesCleartextTraffic="false">
+  <activity android:name=".MainActivity" android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|uiMode" android:exported="true" android:launchMode="singleTop">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+  <activity android:name=".Sts1LiveActivity" android:exported="false" android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|uiMode"/>
+  <service android:name=".Sts1LiveService" android:process=":sts1play" android:foregroundServiceType="specialUse" android:exported="false">
+   <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Explicit single run, local CPU gameplay inference with authenticated loopback. Stoppable via notification."/>
+  </service>
+  <activity android:name=".Sts1MiniActivity" android:theme="@style/FloatTheme" android:process=":sts1play" android:exported="false"
+    android:supportsPictureInPicture="true" android:resizeableActivity="true" android:launchMode="singleTop"
+    android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|uiMode"/>
+  <activity android:name=".Sts1LabActivity" android:process=":sts1lab" android:exported="false" android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|uiMode"/>
+  <activity android:name=".MiniActivity" android:theme="@style/FloatTheme" android:process=":engine" android:exported="false"
+    android:supportsPictureInPicture="true" android:resizeableActivity="true" android:launchMode="singleTop"
+    android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|uiMode"/>
+  <service android:name=".EngineService" android:process=":engine" android:foregroundServiceType="specialUse" android:exported="false">
+   <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started on-device CPU inference for a local game client while the game is in the foreground. Stoppable via notification."/>
+  </service>
+ </application>
+</manifest>
