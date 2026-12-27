@@ -6,15 +6,24 @@
 
 **让推理留在手机，让爬塔随时开始。**
 
-《杀戮尖塔2》安卓独立 AI 爬塔工具箱
+《杀戮尖塔》与《杀戮尖塔2》安卓独立 AI 爬塔工具箱
 
-[![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84)](docs/android-guide.md) [![ARM64](https://img.shields.io/badge/Platform-ARM64-556C84)](docs/android-guide.md) [![APK v2.1.2](https://img.shields.io/badge/APK-v2.1.2%20Beta-2F8F77)](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.1.2)
+[![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84)](docs/android-guide.md) [![ARM64](https://img.shields.io/badge/Platform-ARM64-556C84)](docs/android-guide.md) [![最新版](https://img.shields.io/badge/APK-Latest-2F8F77)](https://github.com/lib935059-create/SpireBox/releases/latest)
 
-<a href="https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-arm64.apk"><img src="https://img.shields.io/badge/Download_APK-92.1_MB-2F8F77?style=for-the-badge" alt="下载 APK"></a>
+<a href="https://github.com/lib935059-create/SpireBox/releases/latest"><img src="https://img.shields.io/badge/Download_APK-Latest-2F8F77?style=for-the-badge" alt="下载最新版 APK"></a>
 
-[下载安装](#下载安装)　·　[使用教程](docs/android-guide.md)　·　[源码下载](#源码与校验)　·　[问题反馈](https://github.com/lib935059-create/SpireBox/issues)
+[下载安装](https://github.com/lib935059-create/SpireBox/releases/latest)　·　[使用教程](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.3.0)　·　[源码下载](https://github.com/lib935059-create/SpireBox/tree/release/spirebox-2.3.0)　·　[问题反馈](https://github.com/lib935059-create/SpireBox/issues)
 
 </div>
+
+## 安卓正式版下载（v2.3.0 · 双塔按需下载版）
+
+**[最新版发布页](https://github.com/lib935059-create/SpireBox/releases/latest)** ｜ [下载 2.3.0 APK（90.6 MiB）](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.3.0/SpireBox-2.3.0-arm64.apk) ｜ [源码与验证说明](https://github.com/lib935059-create/SpireBox/tree/release/spirebox-2.3.0)
+
+- Android 9+ / ARM64；无需 Termux、Root 或付费 API。两座塔均使用本机推理。
+- 塔一支持铁甲战士完整 AI：出牌模型按需下载 48.8 MiB，击心率估值模型另需 97.5 MiB。可本地导入；已下载模型可离线使用。安装包大小不含模型与解压空间。
+- 塔一请使用支持 Java MOD 的启动器，原生商店版不适用；具体配对及安装步骤见 [2.3.0 发布说明](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.3.0)。塔二仍使用匹配的 SpireAdvisor 与角色模型。
+- **升级注意：** 私测 2.2.8 可覆盖安装；公开 2.1.2 的包名及签名不同，可并存，但模型和配置不会自动迁移。切换前停止旧服务。2.3.0 真机表现仍待反馈。
 
 ## 功能简介
 
@@ -23,9 +32,11 @@
 - **按需管理模型**：选择需要的角色模型，支持下载和离线导入；空闲时释放推理资源。
 - **游戏接入指南**：在应用内查看版本组合、服务状态及诊断信息。
 
-> SpireBox 是社区辅助工具，当前 APK 为 v2.1.2 独立测试版，不是游戏官方产品。实际兼容性以真机测试为准。
+> SpireBox 是社区辅助工具，不是游戏官方产品。实际兼容性以真机测试为准。
 
-## 下载安装
+## 旧版塔二 APK 下载安装（v2.1.2）
+
+以下步骤保留作旧版参考，不是 2.3.0 塔一接入说明。
 
 | 项目 | 要求 |
 | --- | --- |
@@ -60,7 +71,7 @@
 
 更详细的处理方法请参考 [使用教程与排障](docs/android-guide.md#后台运行与排障)。
 
-## 源码与校验
+## 旧版源码与校验（v2.1.2）
 
 | 资源 | 下载 |
 | --- | --- |
