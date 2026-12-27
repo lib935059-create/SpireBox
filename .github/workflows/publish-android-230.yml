@@ -27,9 +27,13 @@ jobs:
           curl -fLsS --retry 3 --max-time 240 -o base.apk https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-arm64.apk
           echo "80ca15bbc8a6be7c043636a1a443577c2bbc6b89a5d90d2904044608c87c8211  base.apk" | sha256sum -c -
           python3 assemble_release.py base.apk dist/publish.json
-          tool=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$tool" verify --verbose --print-certs SpireBox-2.3.0-arm64.apk > signer.txt
-          grep -Fi 'Signer #1 certificate SHA-256 digest: 4ab6097a95cc86ae25b0361166041201afe994a3096d73929b4c328ef78dd5ca' signer.txt
+          echo '8630f321636ffcc74beb6a5ad9a1804a43da2d3ea7613e335ac0fcdc1d692ca2  SpireBox-2.3.0-arm64.apk' | sha256sum -c -
+          set -o pipefail
+          tool=$(find "$ANDROID_HOME/build-tools" -path '*/35.*/apksigner' | sort -V | tail -1)
+          if [ -z "$tool" ]; then tool=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1); fi
+          echo "Using $tool"
+          "$tool" verify --verbose --print-certs SpireBox-2.3.0-arm64.apk | tee signer.txt
+          tr -d ':' < signer.txt | grep -Fi '4ab6097a95cc86ae25b0361166041201afe994a3096d73929b4c328ef78dd5ca'
           sha256sum SpireBox-2.3.0-arm64.apk > SHA256SUMS.txt
       - name: Publish the verified APK with its checksum
         working-directory: android/2.3.0
