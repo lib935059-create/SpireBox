@@ -4,92 +4,114 @@
 
 # SpireBox · 尖塔盒子
 
-**让推理留在手机，让爬塔随时开始。**
+《杀戮尖塔》和《杀戮尖塔 2》的安卓本地 AI 助手
 
-《杀戮尖塔》与《杀戮尖塔2》安卓独立 AI 爬塔工具箱
+**[直接下载 SpireBox 2.3.1 正式版 APK](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.3.1/SpireBox-2.3.1-arm64.apk)**
 
-[![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84)](docs/android-guide.md) [![ARM64](https://img.shields.io/badge/Platform-ARM64-556C84)](docs/android-guide.md) [![最新版](https://img.shields.io/badge/APK-Latest-2F8F77)](https://github.com/lib935059-create/SpireBox/releases/latest)
+Android 9 及以上 · ARM64 · 90.6 MiB
 
-<a href="https://github.com/lib935059-create/SpireBox/releases/latest"><img src="https://img.shields.io/badge/Download_APK-Latest-2F8F77?style=for-the-badge" alt="下载最新版 APK"></a>
-
-[下载安装](https://github.com/lib935059-create/SpireBox/releases/latest)　·　[使用教程](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.3.0)　·　[源码下载](https://github.com/lib935059-create/SpireBox/tree/release/spirebox-2.3.0)　·　[问题反馈](https://github.com/lib935059-create/SpireBox/issues)
+[版本说明](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.3.1) · [SHA-256 校验](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.3.1/SHA256SUMS.txt) · [源码与构建](https://github.com/lib935059-create/SpireBox/tree/android-v2.3.1/android/2.3.1) · [反馈问题](https://github.com/lib935059-create/SpireBox/issues)
 
 </div>
 
-## 安卓正式版下载（v2.3.0 · 双塔按需下载版）
+在游戏里看出牌建议、跟着高亮选牌和走路线，也可以让 AI 接管战斗。两座塔都在手机上推理，无需 Root、Termux、付费 API 或常驻电脑。
 
-**[最新版发布页](https://github.com/lib935059-create/SpireBox/releases/latest)** ｜ [下载 2.3.0 APK（90.6 MiB）](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.3.0/SpireBox-2.3.0-arm64.apk) ｜ [源码与验证说明](https://github.com/lib935059-create/SpireBox/tree/release/spirebox-2.3.0)
+**首次安装**　请自备正版游戏和支持对应 MOD 的启动器。装好 APK 后，在控制台顶部选择游戏和版本。模型按需下载，下载完成后可离线使用。安装包大小不含模型和解压占用。
 
-- Android 9+ / ARM64；无需 Termux、Root 或付费 API。两座塔均使用本机推理。
-- 塔一支持铁甲战士完整 AI：出牌模型按需下载 48.8 MiB，击心率估值模型另需 97.5 MiB。可本地导入；已下载模型可离线使用。安装包大小不含模型与解压空间。
-- 塔一请使用支持 Java MOD 的启动器，原生商店版不适用；具体配对及安装步骤见 [2.3.0 发布说明](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.3.0)。塔二仍使用匹配的 SpireAdvisor 与角色模型。
-- **升级注意：** 私测 2.2.8 可覆盖安装；公开 2.1.2 的包名及签名不同，可并存，但模型和配置不会自动迁移。切换前停止旧服务。2.3.0 真机表现仍待反馈。
+**从旧版升级**　2.3.0 和 2.2.8 用户直接覆盖安装即可，已有模型和配对会保留。请勿先卸载或清除应用数据。使用 2.1.2 的用户请先看[升级说明](#升级说明)。
 
-## 功能简介
+[塔一接入](#塔一接入) · [塔二接入](#塔二接入) · [关掉小窗后 AI 暂停](#后台设置) · [常见问题](#常见问题)
 
-- **安卓独立运行**：直接安装 APK，不需要 Termux、Root 或常驻电脑。
-- **本地 AI 推理**：通过手机本地服务为 SpireAdvisor 提供决策，无需付费 API。
-- **按需管理模型**：选择需要的角色模型，支持下载和离线导入；空闲时释放推理资源。
-- **游戏接入指南**：在应用内查看版本组合、服务状态及诊断信息。
+## 塔一接入
 
-> SpireBox 是社区辅助工具，不是游戏官方产品。实际兼容性以真机测试为准。
+需要紫水晶等支持桌面 Java MOD 的启动器。安卓商店原生版无法加载这套 MOD。当前完整 AI 适配 **铁甲战士**。
 
-## 旧版塔二 APK 下载安装（v2.1.2）
+1. **导出两个 MOD**　选择「塔一」，打开「配对与 MOD 管理」，分别导出 `SelfStsBridge.jar` 和「配对通信 MOD」。
+2. **在启动器里启用**　完全退出游戏，在启动器中导入并勾选这两个 JAR，停用其他版本的 CommunicationMod。配对通信 MOD 只供本机使用，请勿分享。
+3. **按需下载模型**　在「模型」页按下表选择。只用规则提示时，直接进入游戏，展开顶部「轻量模式」并点「开启」即可，无需启动盒子服务。
+4. **使用完整 AI**　在控制台点「启动出牌模型 · pi3c10」，再启动游戏，开始或继续铁甲战士对局。同步后即可在游戏内面板操作。
 
-以下步骤保留作旧版参考，不是 2.3.0 塔一接入说明。
-
-| 项目 | 要求 |
+| 想用的功能 | 需要下载 |
 | --- | --- |
-| 系统 | Android 9 及以上 |
-| 架构 | ARM64 |
-| 游戏 | 合法获取且已经能够在安卓启动器运行的《杀戮尖塔2》 |
-| MOD | 与游戏版本匹配的 [SpireAdvisor](https://github.com/YuuLuo/spire-advisor) |
+| 轻量规则提示，无自动操作 | 无需模型 |
+| AI 建议、高亮、自动战斗或全程托管 | 出牌模型 48.8 MiB |
+| 在面板查看击心率曲线 | 另加地图和战斗估值模型，共 97.5 MiB |
 
-**[下载 SpireBox-2.1.2-arm64.apk](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-arm64.apk)** ｜ [查看 Releases](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.1.2)
+### 游戏内面板
 
-1. 安装并打开 SpireBox，在「接入指南」选择实际游戏版本。
-2. 下载或导入角色模型，启动推理服务，等待「本机就绪」。
-3. 启用匹配版本的 SpireAdvisor MOD，关闭其自动启停本地服务，并设置 `127.0.0.1:47800`。
-4. 完全退出游戏再重新打开。
+- **只看建议**　切回手动操作，在「高亮」一行勾选想看的「战斗」「选牌」「路线」。高亮已集成在配对通信 MOD 中。
+- **只让 AI 打牌**　在高亮下方的自动操作栏只勾选「战斗」，选牌和走路线留给自己。
+- **全程托管**　点「全自动」，随时可点「全手动」接管。
+- **移动和展开**　拖动任意一行可移动整组面板。点「牌组」或「击心率」展开详情，设置里可切换合体或分体显示。
 
-完整操作步骤、模型版本及排障方法见 [安卓使用教程](docs/android-guide.md)。
+击心率是模型对当前局面的估计。在进阶 20 终章以外的条件下，数值仅供参考。
 
-## 版本兼容
+[查看配对步骤、三个模型的下载直链和离线导入方法](https://github.com/lib935059-create/SpireBox/blob/android-v2.3.1/android/2.3.1/RELEASE.md)
 
-| 《杀戮尖塔2》 | SpireAdvisor | 模型 |
+## 塔二接入
+
+先在盒子里选对游戏版本，再按对应关系安装 MOD 和角色模型。
+
+| 游戏版本 | SpireAdvisor | 模型 |
 | --- | --- | --- |
-| v0.114.0 | v1.7.4 | SpireNet v2.2 |
-| v0.115.0 | v1.9.0 | SpireNet v2.2 |
+| 0.115.0 | 1.9.0 | SpireNet 2.2 |
+| 0.114.0 | 1.7.4 | SpireNet 2.2 |
 
-以上是 v2.1.2 的接入组合，不代表全部机型及启动器均已验证。其他版本及新启动器适配情况需另行测试。
+1. 在「模型」页下载要玩的角色模型，或从手机导入 PT / ZIP 文件。
+2. 在「接入指南」导出对应版本的 SpireAdvisor ZIP。完全退出游戏，在启动器的「模组」里停用旧版，再导入 ZIP 并启用。已装匹配版本可跳过。
+3. 打开游戏，在 SpireAdvisor 中关闭「自动启停本地服务」，把地址设为 `127.0.0.1:47800`。需要自动操作时开启「自动爬塔」。修改后完全退出游戏。
+4. 回到盒子，在控制台点「启动服务」。等到「本机就绪」后再打开游戏，进入单人战斗查看建议。
+
+## 后台设置
+
+**关掉画中画或切回游戏后，AI 建议不再更新？** 在任一座塔的控制台点右上角「后台设置」。2.3.1 会按手机品牌显示操作步骤。识别有误时，点品牌栏手动选择，盒子会记住你的选择。
+
+| 手机品牌 | 需要为 SpireBox 调整的选项 |
+| --- | --- |
+| vivo / iQOO | 打开「允许后台高耗电」 |
+| 小米 / Redmi / POCO | 将省电策略设为「无限制」 |
+| OPPO / 一加 / 真我 | 在应用耗电管理里允许后台活动 |
+| 华为 / 荣耀 | 关闭应用启动自动管理，允许后台活动 |
+| 三星 | 移出休眠和深度休眠应用名单 |
+| 魅族 / 魅蓝及其他品牌 | 在电量或应用管理里允许后台运行 |
+
+盒子能查询 Android 的电池优化状态，品牌专属开关仍需手动确认。设置后进入单人战斗，关掉画中画，观察建议是否随局面更新。仍会暂停时可保留小窗。放宽后台限制可能增加耗电，结束游戏后记得停止服务。
+
+[查看各品牌设置路径、界面预览和进一步排查步骤](https://github.com/lib935059-create/SpireBox/blob/android-v2.3.1/android/2.3.1/BACKGROUND.md)
 
 ## 常见问题
 
-- **游戏切到全屏后 AI 断开？** 部分 vivo 手机可先开启游戏小窗，检查推理回包数及系统后台设置。
-- **启动服务失败？** 检查是否有其他服务占用 `47800`，及模型和 MOD 的版本是否匹配。
-- **遇到 Bug？** 在控制台复制诊断信息，通过 [Issues](https://github.com/lib935059-create/SpireBox/issues) 反馈，并注明设备、游戏和 MOD 版本。不要发送账号凭据或个人数据。
+**塔一只看到文字提示，没有高亮？**
 
-更详细的处理方法请参考 [使用教程与排障](docs/android-guide.md#后台运行与排障)。
+轻量模式只提供规则提示。请先启动出牌模型，进入铁甲战士对局并等待同步。展开游戏内面板，检查「高亮」一行的对应选项是否已勾选。
 
-## 旧版源码与校验（v2.1.2）
+**塔一模型下载中断？**
 
-| 资源 | 下载 |
-| --- | --- |
-| 安卓独立版源码 | [SpireBox-2.1.2-Source.zip](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-Source.zip) |
-| SHA-256 校验 | [SHA256SUMS.txt](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SHA256SUMS.txt) |
+下载时让盒子留在前台，暂停后可尝试续传。也可以用浏览器[下载模型](https://github.com/lib935059-create/SpireBox/blob/android-v2.3.1/android/2.3.1/RELEASE.md)，再点「从手机导入 NPZ」。多个文件都叫 `agent.npz` 也能按内容识别。
 
-请下载专门发布的独立版源码 ZIP，而不是 GitHub 自动生成的 Source code 压缩包。本项目不包含游戏本体或模型权重。
+**塔二显示本机就绪，游戏里没有建议？**
 
-## 相关项目与鸣谢
+先进入单人战斗测试，主菜单可能没有请求。确认游戏、MOD 和角色模型版本匹配，检查服务地址和「自动启停本地服务」开关。若端口被占用，先停止旧版盒子的服务。
 
-感谢 [SpireAdvisor](https://github.com/YuuLuo/spire-advisor)、[SpireNet](https://github.com/YuuLuo/spirenet/releases/tag/v2.2) 的维护者与贡献者。请使用正版游戏，遵守上游项目及第三方许可；第三方许可可从应用内「接入指南」导出。
+**还没解决？** 请到 [Issues](https://github.com/lib935059-create/SpireBox/issues) 提交手机型号、系统版本、游戏和 MOD 版本、复现步骤，以及控制台「复制诊断」中与问题相关的内容。请先移除个人信息，勿上传配对 JAR、令牌或账号凭据。
 
----
+## 升级说明
 
-<div align="center">
+- **2.3.0 / 2.2.8**　覆盖安装后可沿用已有模型和配对。塔一通信 MOD 显示「HUD 2.2.8」属于正常现象。
+- **早于 HUD 2.2.8 的塔一通信 MOD**　请从新版盒子重新导出配对通信 MOD，替换旧文件后完全重启游戏。
+- **GitHub 2.1.2**　包名和签名与新版不同，两版可并存。切换前先停止旧版服务。模型和配置不会自动迁移。
 
-喜欢本项目，欢迎点亮 Star。
+<details>
+<summary>旧版下载、教程和源码归档</summary>
 
-<sub>[历史版本说明归档](docs/termux-legacy.md)</sub>
+- 2.1.2 塔二独立版 · [发布说明](https://github.com/lib935059-create/SpireBox/releases/tag/android-v2.1.2) · [APK](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-arm64.apk) · [安装教程](docs/android-guide.md)
+- 2.1.2 构建资料 · [独立版源码 ZIP](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SpireBox-2.1.2-Source.zip) · [校验文件](https://github.com/lib935059-create/SpireBox/releases/download/android-v2.1.2/SHA256SUMS.txt)
+- [Termux 历史教程](docs/termux-legacy.md) · [全部发布版本](https://github.com/lib935059-create/SpireBox/releases)
 
-</div>
+</details>
+
+## 鸣谢
+
+感谢 [Apotheosis](https://github.com/StS-Apotheosis/Apotheosis)、[SpireAdvisor](https://github.com/YuuLuo/spire-advisor)、[SpireNet](https://github.com/YuuLuo/spirenet/releases/tag/v2.2)、ModTheSpire、BaseMod 和 CommunicationMod 的作者与贡献者。
+
+SpireBox 是独立的社区项目，与 Mega Crit 无隶属关系。请遵守上游项目及第三方许可，相关许可可在盒子「接入指南」中导出。
